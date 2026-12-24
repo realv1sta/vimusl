@@ -1,0 +1,201 @@
+# vimusl repository build configuration.
+#
+# Upstream binary packages come from Alpine Linux's musl repositories and are
+# repackaged into Arch/pacman packages.  Custom packages under packages/ provide
+# the Arch-compatible meta packages and vimusl configuration.
+
+[repo]
+name = "vimusl"
+upstream = "alpine-edge"
+
+[alpine]
+branch = "edge"
+repos = ["main", "community"]
+
+# Virtual dependencies that must be satisfied by our own packages instead of
+# pulling in Alpine's meta packages.
+[virtuals]
+"initramfs-generator" = "vimusl-initramfs"
+"linux-firmware-any" = "linux-firmware"
+
+[overrides.mkinitfs]
+# Alpine's mkinitfs depends on apk-tools for its diskless apkovl mode.  vimusl
+# uses pacman and does not ship apk-tools; normal root= boot and initramfs
+# generation do not need it.
+remove_depends = ["apk-tools"]
+
+[overrides.linux-lts]
+# The kernel is paired with our initramfs tooling, and firmware is selected by
+# the linux-firmware meta package rather than Alpine's 800 MB firmware set.
+remove_depends = ["initramfs-generator", "linux-firmware-any"]
+add_depends = ["vimusl-initramfs"]
+
+[overrides.linux-lts.script_append]
+post_install = """
+if [ -x /usr/bin/vimusl-mkinitfs-trigger ]; then
+    /usr/bin/vimusl-mkinitfs-trigger
+fi
+"""
+post_upgrade = """
+if [ -x /usr/bin/vimusl-mkinitfs-trigger ]; then
+    /usr/bin/vimusl-mkinitfs-trigger
+fi
+"""
+
+[overrides.busybox]
+# Alpine's busybox package relies on an apk trigger that symlinks every applet
+# into /bin, /sbin, /usr/bin and /usr/sbin.  That conflicts with full GNU
+# packages installed by pacman, so vimusl ships only a curated set of symlinks
+# and never runs "busybox --install".
+#
+# /bin/sh is provided here (rather than by busybox-binsh) so shell scripts can
+# run as soon as the very first package is installed.  The private symlink farm
+# under /usr/lib/vimusl/bin is used only by repackaged install scriptlets, which
+# may run before coreutils/findutils are installed.
+#
+# Arch's pacman and libalpm execute package scriptlets with /usr/bin/bash.
+# Depend on bash (which has no scriptlets in vimusl) and on
+# alpine-baselayout-data (so /etc/passwd exists for the klogd user created in
+# busybox's post_install scriptlet).  Busybox therefore installs after bash and
+# every later package's scriptlet finds /usr/bin/bash in the target chroot.
+keep_scripts = false
+add_depends = ["bash", "alpine-baselayout-data"]
+
+[overrides.busybox.add_symlinks]
+"bin/sh" = "/bin/busybox"
+"bin/ash" = "/bin/busybox"
+"bin/hostname" = "/bin/busybox"
+"sbin/init" = "/bin/busybox"
+"sbin/getty" = "/bin/busybox"
+"sbin/reboot" = "/bin/busybox"
+"sbin/poweroff" = "/bin/busybox"
+"sbin/halt" = "/bin/busybox"
+"sbin/mdev" = "/bin/busybox"
+"sbin/syslogd" = "/bin/busybox"
+"sbin/klogd" = "/bin/busybox"
+"sbin/logread" = "/bin/busybox"
+"sbin/udhcpc" = "/bin/busybox"
+"usr/sbin/adduser" = "/bin/busybox"
+"usr/sbin/addgroup" = "/bin/busybox"
+"usr/sbin/deluser" = "/bin/busybox"
+"usr/sbin/delgroup" = "/bin/busybox"
+"usr/sbin/add-shell" = "/bin/busybox"
+"usr/sbin/remove-shell" = "/bin/busybox"
+"usr/sbin/crond" = "/bin/busybox"
+"usr/bin/crontab" = "/bin/busybox"
+"usr/bin/vi" = "/bin/busybox"
+"usr/lib/vimusl/bin/[" = "/bin/busybox"
+"usr/lib/vimusl/bin/awk" = "/bin/busybox"
+"usr/lib/vimusl/bin/basename" = "/bin/busybox"
+"usr/lib/vimusl/bin/cat" = "/bin/busybox"
+"usr/lib/vimusl/bin/chgrp" = "/bin/busybox"
+"usr/lib/vimusl/bin/chmod" = "/bin/busybox"
+"usr/lib/vimusl/bin/chown" = "/bin/busybox"
+"usr/lib/vimusl/bin/cp" = "/bin/busybox"
+"usr/lib/vimusl/bin/cut" = "/bin/busybox"
+"usr/lib/vimusl/bin/date" = "/bin/busybox"
+"usr/lib/vimusl/bin/dirname" = "/bin/busybox"
+"usr/lib/vimusl/bin/echo" = "/bin/busybox"
+"usr/lib/vimusl/bin/env" = "/bin/busybox"
+"usr/lib/vimusl/bin/expr" = "/bin/busybox"
+"usr/lib/vimusl/bin/false" = "/bin/busybox"
+"usr/lib/vimusl/bin/find" = "/bin/busybox"
+"usr/lib/vimusl/bin/grep" = "/bin/busybox"
+"usr/lib/vimusl/bin/head" = "/bin/busybox"
+"usr/lib/vimusl/bin/id" = "/bin/busybox"
+"usr/lib/vimusl/bin/install" = "/bin/busybox"
+"usr/lib/vimusl/bin/ln" = "/bin/busybox"
+"usr/lib/vimusl/bin/ls" = "/bin/busybox"
+"usr/lib/vimusl/bin/mkdir" = "/bin/busybox"
+"usr/lib/vimusl/bin/mktemp" = "/bin/busybox"
+"usr/lib/vimusl/bin/mv" = "/bin/busybox"
+"usr/lib/vimusl/bin/printf" = "/bin/busybox"
+"usr/lib/vimusl/bin/readlink" = "/bin/busybox"
+"usr/lib/vimusl/bin/realpath" = "/bin/busybox"
+"usr/lib/vimusl/bin/rm" = "/bin/busybox"
+"usr/lib/vimusl/bin/rmdir" = "/bin/busybox"
+"usr/lib/vimusl/bin/sed" = "/bin/busybox"
+"usr/lib/vimusl/bin/sleep" = "/bin/busybox"
+"usr/lib/vimusl/bin/sort" = "/bin/busybox"
+"usr/lib/vimusl/bin/stat" = "/bin/busybox"
+"usr/lib/vimusl/bin/strings" = "/bin/busybox"
+"usr/lib/vimusl/bin/sync" = "/bin/busybox"
+"usr/lib/vimusl/bin/tail" = "/bin/busybox"
+"usr/lib/vimusl/bin/tee" = "/bin/busybox"
+"usr/lib/vimusl/bin/test" = "/bin/busybox"
+"usr/lib/vimusl/bin/touch" = "/bin/busybox"
+"usr/lib/vimusl/bin/tr" = "/bin/busybox"
+"usr/lib/vimusl/bin/true" = "/bin/busybox"
+"usr/lib/vimusl/bin/uname" = "/bin/busybox"
+"usr/lib/vimusl/bin/wc" = "/bin/busybox"
+"usr/lib/vimusl/bin/xargs" = "/bin/busybox"
+
+[overrides.busybox.script_append]
+post_install = """
+/bin/busybox addgroup -S klogd 2>/dev/null || true
+/bin/busybox adduser -S -D -H -h /dev/null -s /sbin/nologin -G klogd -g klogd klogd 2>/dev/null || true
+"""
+post_upgrade = """
+/bin/busybox addgroup -S klogd 2>/dev/null || true
+/bin/busybox adduser -S -D -H -h /dev/null -s /sbin/nologin -G klogd -g klogd klogd 2>/dev/null || true
+"""
+
+[overrides.busybox-binsh]
+# /bin/sh is owned by the busybox package itself (see above).
+exclude_paths = ["bin/sh"]
+
+[overrides.pacman]
+# vimusl-release owns /etc/pacman.conf and the mirrorlist so the target uses
+# the [vimusl] repository and no glibc repositories.
+exclude_paths = ["etc/pacman.conf", "etc/pacman.d/mirrorlist"]
+
+[overrides.pacman.binary_patches]
+# Alpine's pacman was built with /usr/bin/bash as the scriptlet shell, while
+# Alpine installs bash as /bin/bash.  Use /bin/sh (busybox) instead so
+# scriptlets also work on a fresh, minimal target.
+"usr/lib/libalpm.so.16.0.0" = [["/usr/bin/bash", "/bin/sh"]]
+
+[overrides.gpgme]
+# Upgrade notice only; compares Alpine versions via apk-tools.
+drop_functions = ["post_upgrade"]
+
+[overrides.pinentry]
+drop_functions = ["post_upgrade"]
+
+[overrides.shadow]
+drop_functions = ["post_upgrade"]
+
+[overrides.linux-firmware-other]
+drop_functions = ["post_upgrade"]
+
+[overrides.coreutils]
+# Alpine's script runs `busybox --install -s` on removal, which would
+# overwrite GNU command paths behind pacman's back.
+drop_functions = ["post_remove"]
+
+[overrides.sed]
+drop_functions = ["post_remove"]
+
+[overrides.util-linux-misc]
+drop_functions = ["post_upgrade"]
+
+
+[overrides.bash]
+# vimusl busybox owns /bin/sh, and busybox depends on bash so that /usr/bin/bash
+# exists before any package scriptlet runs.  Remove that ordering cycle.
+# bash's Alpine scriptlet only calls add-shell; /etc/shells is updated by
+# patching alpine-baselayout-data instead, so no scriptlet is needed here.
+remove_depends = ["busybox-binsh"]
+drop_functions = ["post_install", "post_upgrade", "pre_remove"]
+
+[overrides.alpine-baselayout-data.file_appends]
+"etc/shells" = "/bin/bash\n"
+
+[overrides.alpine-baselayout]
+# vimusl-release ships its own /etc/motd describing this repository.
+exclude_paths = ["etc/motd"]
+
+[overrides.bash.add_symlinks]
+# Arch pacman/libalpm runs scriptlets with /usr/bin/bash; Alpine installs the
+# bash binary at /bin/bash.
+"usr/bin/bash" = "/bin/bash"

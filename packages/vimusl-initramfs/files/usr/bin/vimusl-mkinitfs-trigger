@@ -1,0 +1,76 @@
+#!/bin/sh
+# Regenerate Alpine mkinitfs initramfs images for installed kernels.
+#
+# This is the pacman equivalent of Alpine's mkinitfs .trigger.  It is called
+# from the kernel package .INSTALL scriptlet (so the first installation has an
+# initramfs before a hook could exist) and from the vimusl pacman hook.
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/vimusl/bin
+export PATH
+
+CONFIG=/etc/mkinitfs/mkinitfs.conf
+if [ -f "$CONFIG" ]; then
+	disable=$(. "$CONFIG" >/dev/null 2>&1; printf %s "${disable_trigger:-}")
+	case "$disable" in
+		yes|YES|true|TRUE|1) exit 0 ;;
+	esac
+fi
+
+MKINITFS=/sbin/mkinitfs
+if [ ! -x "$MKINITFS" ]; then
+	MKINITFS=$(command -v mkinitfs 2>/dev/null) || {
+		echo "vimusl: mkinitfs not found" >&2
+		exit 1
+	}
+fi
+
+status=0
+
+build_kernel() {
+	dir=$1
+	[ -d "$dir" ] || return 0
+	# Only build for kernels that actually ship a module tree or are marked by
+	# an installed kernel package.  This skips stale empty directories.
+	if [ ! -f "$dir/modules.order" ] && [ ! -d "$dir/kernel" ]; then
+		return 0
+	fi
+	kver=${dir##*/}
+	suffix=
+	if [ -f "$dir/kernel-suffix" ]; then
+		suffix=$(cat "$dir/kernel-suffix" 2>/dev/null)
+	fi
+	if [ -z "$suffix" ]; then
+		case "$kver" in
+			*-*) suffix="-${kver##*-}" ;;
+		esac
+	fi
+	initramfs="/boot/initramfs${suffix}"
+	mkdir -p /boot 2>/dev/null || true
+	echo "==> generating $initramfs for kernel $kver" >&2
+	if "$MKINITFS" -o "$initramfs" "$kver"; then
+		printf '%s\n' "$suffix" > "$dir/initramfs-suffix" 2>/dev/null || true
+	else
+		echo "warning: mkinitfs failed for kernel $kver" >&2
+		status=1
+	fi
+}
+
+if [ "$#" -gt 0 ]; then
+	for arg in "$@"; do
+		case "$arg" in
+			/lib/modules/*) build_kernel "$arg" ;;
+			*) build_kernel "/lib/modules/$arg" ;;
+		esac
+	done
+else
+	for dir in /lib/modules/*; do
+		[ -d "$dir" ] || continue
+		build_kernel "$dir"
+	done
+fi
+
+if [ -d /boot ]; then
+	sync -f /boot 2>/dev/null || sync
+fi
+
+exit "$status"

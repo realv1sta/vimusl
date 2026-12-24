@@ -1,0 +1,7 @@
+NAME="vimusl"
+ID=vimusl
+ID_LIKE=alpine
+REPO_NAME=vimusl
+REPO_URL=https://github.com/realv1sta/vimusl
+PACKAGE_MANAGER=pacman
+LIBC=musl

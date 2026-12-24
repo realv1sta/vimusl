@@ -1,0 +1,131 @@
+#!/bin/sh
+# Arch-compatible mkinitcpio facade for vimusl.
+#
+# vimusl uses Alpine's mkinitfs to build initramfs images.  This wrapper lets
+# the common Arch commands (mkinitcpio -P, mkinitcpio -p linux) work and
+# documents the mapping for other invocations.
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/vimusl/bin
+export PATH
+
+usage() {
+	cat <<'EOF'
+mkinitcpio (vimusl mkinitfs wrapper)
+
+Usage:
+  mkinitcpio -P                 regenerate initramfs for all installed kernels
+  mkinitcpio -p linux           same as -P (presets are mapped to mkinitfs)
+  mkinitcpio -g IMAGE -k KERNEL generate IMAGE for kernel (e.g. /boot/vmlinuz-lts)
+  mkinitcpio -V                 show version
+  mkinitcpio -h                 show this help
+
+vimusl generates initramfs images with Alpine mkinitfs using
+/etc/mkinitfs/mkinitfs.conf and the installed /lib/modules/* trees.
+EOF
+}
+
+find_kernel_version() {
+	# Map a kernel image filename such as /boot/vmlinuz-lts to the installed
+	# kernel version directory name such as 7.3.11-0-lts.
+	kimage=$1
+	suffix=${kimage##*/vmlinuz}
+	if [ -n "$suffix" ]; then
+		for dir in /lib/modules/*; do
+			[ -d "$dir" ] || continue
+			ksuffix=$(cat "$dir/kernel-suffix" 2>/dev/null)
+			if [ "$ksuffix" = "$suffix" ]; then
+				printf '%s\n' "${dir##*/}"
+				return 0
+			fi
+		done
+		case "$suffix" in
+			-lts) ;;
+		esac
+	fi
+	# Fallback: if exactly one kernel is installed, use it.
+	set -- /lib/modules/*
+	if [ "$#" -eq 1 ] && [ -d "$1" ]; then
+		printf '%s\n' "${1##*/}"
+		return 0
+	fi
+	return 1
+}
+
+all=0
+generate=
+kernel_image=
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		-V|--version)
+			echo "mkinitcpio (vimusl mkinitfs wrapper) 1.0"
+			exit 0
+			;;
+		-h|--help)
+			usage
+			exit 0
+			;;
+		-P|--allpresets)
+			all=1
+			shift
+			;;
+		-p|--preset)
+			all=1
+			[ "$#" -ge 2 ] && shift
+			shift
+			;;
+		-p*)
+			all=1
+			shift
+			;;
+		-g|--generate)
+			generate=$2
+			shift 2
+			;;
+		-g*)
+			generate=${1#-g}
+			shift
+			;;
+		-k|--kernel)
+			kernel_image=$2
+			shift 2
+			;;
+		-k*)
+			kernel_image=${1#-k}
+			shift
+			;;
+		-c|--config|-S|--skiphooks|-A|--addhooks|-H|--hookdir|-D|--configdir|-M|--moduleroot|-r|--microcode)
+			shift 2
+			;;
+		-n|--no-ucode|-R|--remove)
+			shift
+			;;
+		--)
+			shift
+			break
+			;;
+		-*)
+			shift
+			;;
+		*)
+			shift
+			;;
+	esac
+done
+
+if [ -n "$generate" ]; then
+	if [ -z "$kernel_image" ]; then
+		kernel_image=/boot/vmlinuz
+	fi
+	kver=$(find_kernel_version "$kernel_image") || {
+		echo "mkinitcpio: cannot determine kernel version for $kernel_image" >&2
+		exit 1
+	}
+	exec /sbin/mkinitfs -o "$generate" "$kver"
+fi
+
+if [ "$all" -eq 1 ] || [ "$#" -eq 0 ]; then
+	exec /usr/bin/vimusl-mkinitfs-trigger
+fi
+
+usage >&2
+exit 1

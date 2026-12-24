@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = lib/modules/*
+Target = etc/mkinitfs/*
+Target = lib/firmware/*
+
+[Action]
+Description = Updating vimusl initramfs images...
+When = PostTransaction
+Exec = /usr/bin/vimusl-mkinitfs-trigger

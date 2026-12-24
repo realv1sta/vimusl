@@ -1,0 +1,10 @@
+NAME="vimusl"
+PRETTY_NAME="vimusl (Alpine musl userland + pacman)"
+ID=vimusl
+ID_LIKE=alpine
+HOME_URL="https://github.com/realv1sta/vimusl"
+DOCUMENTATION_URL="https://github.com/realv1sta/vimusl#readme"
+BUG_REPORT_URL="https://github.com/realv1sta/vimusl/issues"
+PACKAGE_MANAGER=pacman
+LIBC=musl
+ANSI_COLOR="0;36"

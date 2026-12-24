@@ -1,0 +1,38 @@
+{
+  "name": "vimusl-release",
+  "version": "1-1",
+  "desc": "vimusl release identity, pacman repository configuration and default OpenRC runlevels",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "pacman",
+    "openrc",
+    "alpine-baselayout",
+    "busybox-openrc",
+    "busybox-mdev-openrc",
+    "mdev-conf"
+  ],
+  "symlinks": {
+    "etc/os-release": "../usr/lib/os-release",
+    "etc/runlevels/boot/bootmisc": "/etc/init.d/bootmisc",
+    "etc/runlevels/boot/hostname": "/etc/init.d/hostname",
+    "etc/runlevels/boot/hwclock": "/etc/init.d/hwclock",
+    "etc/runlevels/boot/klogd": "/etc/init.d/klogd",
+    "etc/runlevels/boot/loopback": "/etc/init.d/loopback",
+    "etc/runlevels/boot/modules": "/etc/init.d/modules",
+    "etc/runlevels/boot/root": "/etc/init.d/root",
+    "etc/runlevels/boot/seedrng": "/etc/init.d/seedrng",
+    "etc/runlevels/boot/sysctl": "/etc/init.d/sysctl",
+    "etc/runlevels/boot/syslog": "/etc/init.d/syslog",
+    "etc/runlevels/shutdown/killprocs": "/etc/init.d/killprocs",
+    "etc/runlevels/shutdown/mount-ro": "/etc/init.d/mount-ro",
+    "etc/runlevels/shutdown/savecache": "/etc/init.d/savecache",
+    "etc/runlevels/sysinit/devfs": "/etc/init.d/devfs",
+    "etc/runlevels/sysinit/dmesg": "/etc/init.d/dmesg",
+    "etc/runlevels/sysinit/hwdrivers": "/etc/init.d/hwdrivers",
+    "etc/runlevels/sysinit/mdev": "/etc/init.d/mdev"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "linux-firmware",
+  "version": "1-1",
+  "desc": "Default firmware set for vimusl (curated Linux firmware blobs; no libc dependency)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": ["CC0-1.0", "GPL-2.0-only", "GPL-3.0-only", "MIT", "BSD-3-Clause", "Redistributable"],
+  "arch": "any",
+  "depends": [
+    "linux-firmware-amd",
+    "linux-firmware-amd-ucode",
+    "linux-firmware-amdgpu",
+    "linux-firmware-radeon",
+    "linux-firmware-i915",
+    "linux-firmware-xe",
+    "linux-firmware-intel",
+    "linux-firmware-rtw89",
+    "linux-firmware-rtw88",
+    "linux-firmware-rtlwifi",
+    "linux-firmware-rtl_bt",
+    "linux-firmware-brcm",
+    "linux-firmware-ath11k",
+    "linux-firmware-ath10k",
+    "linux-firmware-other"
+  ],
+  "provides": ["linux-firmware-any"]
+}
