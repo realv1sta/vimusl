@@ -124,21 +124,30 @@ without downloading.
 
 The current build has been tested with:
 
-- A clean `pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware`
-  installation with 172 packages and no scriptlet/file-conflict errors.
+- Clean `pacstrap -C /path/to/pacman.conf -G -M /mnt base linux linux-firmware`
+  installations with 172 packages, no scriptlet/file-conflict errors, the
+  target's own `/etc/pacman.conf` and mirrorlist, `/etc/os-release`, motd, and
+  a generated `/boot/initramfs-lts`.  One install used a local file repository
+  and another downloaded every package from the published GitHub Releases URL
+  with an empty pacman cache.
 - Chroot checks for `bash`, `sh`, `login`, `su`, `mount`, `mkinitcpio` and
-  target-side `pacman -Sy` / package reinstall against a local HTTP mirror.
-- A QEMU/KVM boot of the installed disk image using `vmlinuz-lts` and
-  `initramfs-lts`: the initramfs mounts the root filesystem, OpenRC starts
-  sysinit/boot services, and serial login as root works.
+  target-side `pacman -Sy` plus package reinstall (including the `busybox`
+  package scriptlet) against a local HTTP mirror.
+- A QEMU/KVM boot of the installed disk image using `/boot/vmlinuz-lts` and
+  `/boot/initramfs-lts`: the initramfs mounts and remounts the root filesystem
+  read-write, OpenRC starts its sysinit/boot services (mdev, modules, sysctl,
+  hostname, loopback, syslog, seedrng), root login over serial works, mounting
+  a tmpfs and writing to `/` work, `pacman -Q` reports 172 packages, and a
+  normal `poweroff` shuts QEMU down cleanly.
 
 ## Publishing release assets
 
 The repository is served from GitHub Releases under `realv1sta/vimusl`.  The
-latest release assets must be named exactly `vimusl.db`, `vimusl.files`, and
-the package files from `repo/release/`:
+latest release assets must be named exactly `vimusl.db`, `vimusl.files`,
+`SHA256SUMS`, and the package files from `repo/release/`:
 
 ```sh
+(cd repo/release && sha256sum *.pkg.tar.zst vimusl.db vimusl.files > SHA256SUMS)
 gh release create v1 --repo realv1sta/vimusl --title "vimusl v1" --notes "..."
 gh release upload v1 --repo realv1sta/vimusl repo/release/*
 ```
