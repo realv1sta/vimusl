@@ -28,7 +28,7 @@ Arch-like names, meta package closures and configuration:
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
 | `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-7), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
-| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0` and the regular `[user@host cwd]$` shell prompt config |
+| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0`, the regular `[user@host cwd]$` prompt and GRUB `Visnux Linux` menu branding |
 | `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` |
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
@@ -70,6 +70,11 @@ Additional notes:
   `virt-manager`), and KDE utilities (`okular`, `gwenview`, `ark`,
   `spectacle`, `kdeconnect`).  Install them with the normal repository
   command, for example `sudo pacman -S firefox neovim docker`.
+- GRUB entries are titled simply `Visnux Linux`: the installer sets
+  `GRUB_DISTRIBUTOR="Visnux Linux"`, disables submenus/recovery, and rewrites
+  generated `<distro>, with Linux <kernel>` entries; the package upgrade hook
+  also updates `/etc/default/grub` and regenerates an existing
+  `/boot/grub/grub.cfg` when GRUB is installed.
 - The default login shell for new users is `/bin/bash` (and existing
   `/bin/sh`/`/bin/ash` accounts are switched to Bash on package upgrade).
   `/etc/default/useradd` sets `SHELL=/bin/bash` for future `useradd` calls,
