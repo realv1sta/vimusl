@@ -39,7 +39,7 @@ Arch-like names, meta package closures and configuration:
 | `vimusl-gpu`, `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` | GPU/Mesa/Vulkan/VA-API closure and Arch-compatible Vulkan package names |
 | `xorg-xinit`, `xorg-xrandr` | Arch-compatible wrappers for Alpine `xinit` and `xrandr` |
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
-| `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, brown trunk), presets, completions, man page and license |
+| `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, yellow trunk), presets, completions, man page and license |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
 Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
