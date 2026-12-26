@@ -321,10 +321,10 @@ musl_tools = [
 ]
 
 [external.vsx-kernel]
-source = "https://raw.githubusercontent.com/realv1sta/visnux-testing/main/vsx-kernel-7.3.8-1-x86_64.pkg.tar.zst"
-sha256 = "5826d3b7b3a4c14f0ebf155cd26eca0d1ff444e06507a1084f35ec5f5bcc6551"
-filename = "vsx-kernel-7.3.8-1-x86_64.pkg.tar.zst"
-version = "7.3.8-1"
+source = "https://realv1sta.github.io/ELOV/vsx-kernel-7.3.8-7-x86_64.pkg.tar.zst"
+sha256 = "91c0d1c7824896f2b9417ffb8acf6a0a547248fc00030c70199ed6428c1905c9"
+filename = "vsx-kernel-7.3.8-7-x86_64.pkg.tar.zst"
+version = "7.3.8-7"
 desc = "VSX Linux kernel, optimized for a small but complete desktop and rescue system (repackaged for vimusl/musl)"
 url = "https://github.com/homu-sys/vsx-kernel"
 license = ["GPL-2.0-only"]
@@ -349,16 +349,19 @@ fi
 """
 
 [external.vsx-kernel-headers]
-source = "https://raw.githubusercontent.com/realv1sta/visnux-testing/main/vsx-kernel-headers-7.3.8-1-x86_64.pkg.tar.zst"
-sha256 = "696ea0a4a9da01629252ce79d7171a1485d288fd038647d0872f48ff486e842e"
-filename = "vsx-kernel-headers-7.3.8-1-x86_64.pkg.tar.zst"
-version = "7.3.8-1"
+source = "https://realv1sta.github.io/ELOV/vsx-kernel-headers-7.3.8-7-x86_64.pkg.tar.zst"
+sha256 = "070bc5a6e0d6cb5e57656461542ec9b6959795a37d13aa2a5b14318a835cbff8"
+filename = "vsx-kernel-headers-7.3.8-7-x86_64.pkg.tar.zst"
+version = "7.3.8-7"
 desc = "Header files and scripts for building modules for vsx-kernel (repackaged for vimusl/musl)"
 url = "https://github.com/homu-sys/vsx-kernel"
 license = ["GPL-2.0-only"]
 depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "perl", "xxhash-dev", "zlib-dev", "zstd"]
 move_paths = { "usr/lib/modules/7.3.8-vsx/build" = "lib/modules/7.3.8-vsx/build" }
 remove_paths = ["lib/modules/7.3.8-vsx/build/scripts/kernel-doc"]
+# ELOV headers ship non-x86 DTS include-prefix symlinks whose targets are not
+# included; drop the stale links.
+exclude_paths = ["usr/lib/modules/7.3.8-vsx/build/scripts/dtc/include-prefixes/*"]
 strip_glibc_tools = true
 musl_tools_to = "lib/modules/7.3.8-vsx/build"
 musl_tools_source = "https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/linux-lts-dev-7.3.11-r0.apk"
