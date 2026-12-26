@@ -41,7 +41,11 @@
     "maim",
     "pavucontrol",
     "nano",
-    "sudo"
+    "sudo",
+    "musl-locales",
+    "font-noto",
+    "font-noto-emoji",
+    "font-hack"
   ],
   "symlinks": {
     "etc/dinit.d/desktop.d/dbus": "../dbus",
