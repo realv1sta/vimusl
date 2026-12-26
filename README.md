@@ -28,7 +28,7 @@ Arch-like names, meta package closures and configuration:
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
 | `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-7), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
-| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, release identity, motd, default OpenRC runlevel links and the regular `[user@host cwd]$` shell prompt config |
+| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links and the regular `[user@host cwd]$` shell prompt config |
 | `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` |
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
