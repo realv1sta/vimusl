@@ -1,6 +1,6 @@
 {
   "name": "fastfetch",
-  "version": "2.73.1-2",
+  "version": "2.73.1-3",
   "desc": "A feature-rich and performance oriented neofetch like system information tool (ELOV fork with Visnux logo, built for musl)",
   "url": "https://github.com/realv1sta/fastfetch",
   "license": [
