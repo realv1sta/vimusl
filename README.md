@@ -27,7 +27,7 @@ Arch-like names, meta package closures and configuration:
 | `linux` | Meta package installing the Alpine LTS kernel (`linux-lts`), headers, modules, initramfs tooling and firmware |
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
 | `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-8), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
-| `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
+| `linux-firmware` | Curated meta package for GPU, Wi-Fi/Bluetooth, audio and regulatory firmware (Intel, Broadcom, Realtek, MediaTek, Qualcomm ath10k/11k/12k, Marvell, TI and others, plus `wireless-regdb` and `sof-firmware`) |
 | `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0`, the regular `[user@host cwd]$` prompt, GRUB `Visnux Linux` menu branding and D-Bus launch-helper permission repair |
 | `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` (with `shutdown -r/-h/-P now` support for all inits) |
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
@@ -52,10 +52,11 @@ Additional notes:
   kernel dependency closure (997 packages), while `v1-extra` contains the
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
-  dependencies (669 packages total).  Altogether there are 1666 packages.  GitHub limits a release to
+  dependencies, plus the Wi-Fi/regulatory firmware packages (681 packages
+  total).  Altogether there are 1678 packages.  GitHub limits a release to
   1,000 assets, so `v1` also carries its database/checksum files (1,000
   assets) and `v1-extra` carries its database/files/checksum files and the
-  installer cache bundle (673 assets); both are configured in
+  installer cache bundle (685 assets); both are configured in
   `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -113,6 +114,14 @@ Additional notes:
   or authorization errors; `/sbin/shutdown` on OpenRC also tried a missing
   BusyBox applet.  `vimusl-init` now maps `shutdown -r/-h/-P` options properly
   for OpenRC, dinit and runit.
+- Wi-Fi/Bluetooth/regulatory firmware is shipped through the `linux-firmware`
+  meta package: in addition to Intel, Broadcom, Realtek and Qualcomm
+  ath10k/ath11k, it now pulls in MediaTek (`linux-firmware-mediatek`), Qualcomm
+  `ath12k`, Marvell (`mrvl`, `mwl8k`, `mwlwifi`, `libertas`), TI connectivity,
+  RSI, WF200, ath9k_htc and `wireless-regdb`.  The corresponding split
+  packages live in `v1-extra` to preserve the 1,000-asset primary limit but
+  are part of the base/desktop closure and installer cache bundle, so fresh
+  installs get them automatically.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - Xfce uses LightDM + seatd and also installs/enables `elogind` so LightDM,
   Xfce's logind shutdown path and polkit session tracking work.  The KDE path
@@ -283,9 +292,9 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 669 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 681 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1052 base/desktop/glibc-compat packages)
+  1064 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 
 The Alpine index includes `main`, `community` and `testing`; `testing` supplies
@@ -343,9 +352,9 @@ without downloading.
 
 ## Verification
 
-The current build (1666 packages) has been tested with:
+The current build (1678 packages) has been tested with:
 
-- A full CLI scan of all 1666 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1678 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -369,8 +378,9 @@ The current build (1666 packages) has been tested with:
   LTS, Arch and VSX kernels, LightDM/seatd on Xfce, SDDM/elogind on KDE, the
   translated GLib/MIME/font/icon/CA-certificate trigger hooks, and clean
   `poweroff`.
-- Minimal, Xfce and KDE closure counts in the current build: 208 / 627-630 /
-  964-967 packages depending on init selection.
+- Minimal, Xfce and KDE closure counts in the current build: 220 / 639-642 /
+  976-979 packages depending on init selection (the extra 12 packages are the
+  Wi-Fi/regulatory firmware additions to `linux-firmware`).
 - A full CLI sanity scan of all packages confirms the same results after the
   application set was added.  The only shebang findings are optional/non-target
   files (fish/zsh and Android shell integration scripts, pacman bash config
@@ -408,8 +418,9 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 669 optional/application/glibc-compat packages and
-  the installer cache bundle.
+  `vimusl-extra.files`, `SHA256SUMS`, 681 optional/application/glibc-compat
+  packages (including the Wi-Fi/regulatory firmware split packages required by
+  `linux-firmware`) and the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
 matching files in `packages/vimusl-release/files/etc/` define both repositories.
@@ -422,10 +433,12 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1052
-base/desktop packages (currently about 1.94 GB, under GitHub's 2 GiB
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1064
+base/desktop packages (currently about 1.95 GiB, under GitHub's 2 GiB
 per-asset limit).  Extra application packages are intentionally excluded from
-the bundle to keep it below that limit.  The installer downloads the bundle
+the bundle to keep it below that limit; the Wi-Fi/regulatory firmware packages
+are included because they are dependencies of the installed `linux-firmware`
+meta package.  The installer downloads the bundle
 once, extracts it into `/mnt/var/cache/pacman/pkg`, and then `pacstrap` only
 fetches the small repository databases — avoiding GitHub's HTTP 429 rate limit
 on large bursts of individual release downloads.  Applications installed later
