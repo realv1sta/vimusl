@@ -62,7 +62,9 @@ def main() -> int:
     closure_path = ROOT / "build" / "closure.json"
     closure = json.loads(closure_path.read_text()) if closure_path.exists() else {}
     extra_roots = set(closure.get("extra_only", []))
-    extra_names = set(cfg.get("release_extra", {}).get("packages", [])) | extra_roots
+    extra_custom = set(cfg.get("extra_packages", {}).get("custom", []))
+    extra_names = (set(cfg.get("release_extra", {}).get("packages", []))
+                   | extra_roots | extra_custom)
     repo = ROOT / "repo" / "x86_64"
     full = ROOT / "repo" / "release"
 
@@ -131,7 +133,8 @@ def main() -> int:
         # bursts of anonymous release-asset downloads (HTTP 429); extracting
         # this tarball into /var/cache/pacman/pkg avoids per-package downloads.
         bundle = extra_dir / "vimusl-packages.tar"
-        bundle_names = [n for n in sorted(all_packages) if n not in extra_roots]
+        bundle_names = [n for n in sorted(all_packages)
+                        if n not in extra_roots and n not in extra_custom]
         with tarfile.open(bundle, "w", format=tarfile.GNU_FORMAT) as tf:
             for name in bundle_names:
                 p = repo / all_packages[name].name

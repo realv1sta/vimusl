@@ -10,7 +10,7 @@ upstream = "alpine-edge"
 
 [alpine]
 branch = "edge"
-repos = ["main", "community"]
+repos = ["main", "community", "testing"]
 
 # Virtual dependencies that must be satisfied by our own packages instead of
 # pulling in Alpine's meta packages.
@@ -579,6 +579,16 @@ drop_functions = ["post_install", "post_upgrade"]
 drop_functions = ["post_upgrade"]
 
 
+[overrides.librewolf]
+# Upstream ships 22/24/256 px icon symlinks whose target PNGs are not included;
+# drop the dangling links so icon caches stay clean.
+exclude_paths = [
+    "usr/share/icons/hicolor/22x22/apps/librewolf.png",
+    "usr/share/icons/hicolor/24x24/apps/librewolf.png",
+    "usr/share/icons/hicolor/256x256/apps/librewolf.png",
+]
+
+
 [overrides.sddm-openrc.file_appends]
 # SDDM must not race elogind during boot; otherwise the greeter can fail to
 # acquire tty1 or logind and the system drops back to a text login prompt.
@@ -595,6 +605,11 @@ depend() {
 # Additional daily-driver applications.  These and their unique Alpine
 # dependencies are published in the v1-extra repository, outside the primary
 # 1000-asset release and outside the installer's cache bundle.
+# Custom application packages listed here are also published only in v1-extra
+# and resolved in the extra stage (instead of seeding the base closure).
+custom = [
+    "ani-cli",
+]
 roots = [
     "fish",
     "zsh",
@@ -604,6 +619,14 @@ roots = [
     "zellij",
     "screen",
     "cmatrix",
+    "vscodium",
+    "librewolf",
+    "nemo",
+    "pipx",
+    "awww",
+    "py3-pywal",
+    "waybar",
+    "mangowm",
     "neovim",
     "vim",
     "micro",

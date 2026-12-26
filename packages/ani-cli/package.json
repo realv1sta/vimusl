@@ -1,0 +1,20 @@
+{
+  "name": "ani-cli",
+  "version": "5.2.4-1",
+  "desc": "Terminal anime streaming CLI, version 5.2.4 (pystardust/ani-cli)",
+  "url": "https://github.com/pystardust/ani-cli",
+  "license": [
+    "GPL-3.0-only"
+  ],
+  "arch": "any",
+  "depends": [
+    "curl",
+    "grep",
+    "sed",
+    "fzf",
+    "mpv",
+    "yt-dlp",
+    "ffmpeg",
+    "patch"
+  ]
+}

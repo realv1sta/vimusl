@@ -49,14 +49,14 @@ enabled in the target's `/etc/pacman.conf`.
 Additional notes:
 
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
-  kernel dependency closure (997 packages), while `v1-extra` contains the 53
-  optional desktop packages plus 556 daily-driver applications and their
-  dependencies plus 1 glibc-compat package (611 packages total).  Altogether there are 1608 packages
-  (about 3.94 GiB).  GitHub limits a release to 1,000 assets, so `v1` also
-  carries its database/checksum files (1,000 assets) and `v1-extra` carries
-  its database/files/checksum files and the installer cache bundle (613
-  assets); both are configured in `config/pacman.conf` and the installed
-  mirrorlists.
+  kernel dependency closure (997 packages), while `v1-extra` contains the
+  optional desktop packages, daily-driver applications, the Wayland desktop
+  stack, glibc compatibility packages and their dependencies (645 packages
+  total).  Altogether there are 1642 packages.  GitHub limits a release to
+  1,000 assets, so `v1` also carries its database/checksum files (1,000
+  assets) and `v1-extra` carries its database/files/checksum files and the
+  installer cache bundle (649 assets); both are configured in
+  `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
   `neovim`, `vim`, `helix`, `tmux`, `zellij`, `fzf`, `ripgrep`, `fd`, `bat`,
@@ -67,9 +67,14 @@ Additional notes:
   `telegram-desktop`), media/office/graphics (`mpv`, `vlc`, `yt-dlp`,
   `gimp`, `inkscape`, `krita`, `obs-studio`, `libreoffice`, `abiword`,
   `gnumeric`), container/VM tools (`docker`, `podman`, `flatpak`,
-  `qemu-system-x86_64`, `virt-manager`), and KDE utilities (`okular`, `gwenview`, `ark`,
-  `spectacle`, `kdeconnect`).  Install them with the normal repository
-  command, for example `sudo pacman -S firefox neovim docker`.
+  `qemu-system-x86_64`, `virt-manager`), KDE utilities (`okular`, `gwenview`,
+  `ark`, `spectacle`, `kdeconnect`), and the MangoWM/Wayland desktop stack
+  (`mangowm`, `waybar`, `alacritty`, `fish`, `starship`, `py3-pywal`, `awww`,
+  `pipx`, `nemo`, `vscodium`, `librewolf`, `ani-cli`).  VSCodium comes from
+  Alpine's `testing` repository (musl-native Electron), while `ani-cli` is a
+  custom package shipped by this repository.  Install them with the normal
+  repository command, for example `sudo pacman -S firefox neovim docker` or
+  `sudo pacman -S mangowm waybar vscodium librewolf ani-cli`.
 - Display managers get a clean tty1: the musl installer and the
   `vimusl-release` upgrade hook comment out the `/etc/inittab` tty1 getty,
   drop runit/dinit tty1 getty wiring when a desktop is installed, and make the
@@ -258,10 +263,13 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 611 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 645 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1052 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
+
+The Alpine index includes `main`, `community` and `testing`; `testing` supplies
+the musl-native `electron` and `vscodium` packages.
 
 Alpine packages are cached under `.cache/` and repackaging is incremental.
 Use `--offline` to build from cached APKs and `--plan` to print the closure
@@ -313,9 +321,9 @@ without downloading.
 
 ## Verification
 
-The current build (1608 packages) has been tested with:
+The current build (1642 packages) has been tested with:
 
-- A full CLI scan of all 1608 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1642 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -344,7 +352,8 @@ The current build (1608 packages) has been tested with:
 - A full CLI sanity scan of all packages confirms the same results after the
   application set was added.  The only shebang findings are optional/non-target
   files (fish/zsh and Android shell integration scripts, pacman bash config
-  hints, CMake compiler-ID templates and Perl-internal scripts).
+  hints, CMake compiler-ID templates, pywal's optional Python 2 GTK reload
+  script and Perl-internal scripts).
 - Out-of-tree module builds against both `/lib/modules/7.3.11-arch1-2/build`
   and `/lib/modules/7.3.8-vsx/build` using the target's musl GCC, including
   objtool/BTF processing, produce valid `.ko` files.
@@ -371,7 +380,7 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 611 optional/application/glibc-compat packages and
+  `vimusl-extra.files`, `SHA256SUMS`, 645 optional/application/glibc-compat packages and
   the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the

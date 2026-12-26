@@ -382,9 +382,17 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
             selected[pkg.name] = pkg
             queue.append(pkg)
 
-    # Custom packages are all included in the repository.  Their dependencies
-    # seed the Alpine closure.
+    extra_custom_roots = set(config.get("extra_packages", {}).get("custom", []))
+    missing_extra_custom = sorted(extra_custom_roots - set(custom))
+    if missing_extra_custom:
+        raise RuntimeError(f"unknown extra custom packages: {missing_extra_custom}")
+
+    # Custom packages are all included in the repository.  Base custom
+    # packages seed the Alpine closure; extra custom application packages are
+    # resolved in the extra stage below so their dependencies stay in v1-extra.
     for cname, cpkg in custom.items():
+        if cname in extra_custom_roots:
+            continue
         resolved_deps: list[str] = []
         for raw in cpkg.depends:
             res = resolver.resolve(raw, f"custom:{cname}")
@@ -431,6 +439,24 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
     base_selected = set(selected)
     extra_roots = list(config.get("extra_packages", {}).get("roots", []))
     resolver.selected = set(selected)
+    for cname in sorted(extra_custom_roots):
+        cpkg = custom[cname]
+        resolved_deps = []
+        for raw in cpkg.depends:
+            res = resolver.resolve(raw, f"custom:{cname}")
+            if res is None:
+                continue
+            if res.name == cname:
+                raise RuntimeError(f"custom package {cname} depends on itself")
+            resolved_deps.append(res.name)
+            resolver.resolutions.append({"requester": f"custom:{cname}", "raw": raw, "resolved": f"{res.kind}:{res.name}"})
+            if res.kind == "alpine":
+                pkg = index.packages[res.name]
+                if res.name not in selected:
+                    selected[res.name] = pkg
+                    resolver.selected.add(res.name)
+                    queue.append(pkg)
+        deps[f"custom:{cname}"] = sorted(dict.fromkeys(resolved_deps))
     for root in extra_roots:
         res = resolver.resolve(root, f"extra:{root}")
         if res is None:
