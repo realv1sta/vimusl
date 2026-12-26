@@ -22,7 +22,7 @@ Arch-like names, meta package closures and configuration:
 
 | Package | Purpose |
 | --- | --- |
-| `base` | Meta package for the minimal musl userland, including `git`, `sudo`, `tzdata` and `kbd-bkeymaps` |
+| `base` | Meta package for the minimal musl userland, including `git`, `sudo`, `tzdata`, `kbd-bkeymaps` and `gcompat` (glibc compatibility layer) |
 | `base-devel` | Build toolchain meta package over Alpine `build-base` |
 | `linux` | Meta package installing the Alpine LTS kernel (`linux-lts`), headers, modules, initramfs tooling and firmware |
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
@@ -51,7 +51,7 @@ Additional notes:
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
   kernel dependency closure (997 packages), while `v1-extra` contains the 53
   optional desktop packages plus 556 daily-driver applications and their
-  dependencies (609 packages total).  Altogether there are 1606 packages
+  dependencies plus 1 glibc-compat package (610 packages total).  Altogether there are 1607 packages
   (about 3.94 GiB).  GitHub limits a release to 1,000 assets, so `v1` also
   carries its database/checksum files (1,000 assets) and `v1-extra` carries
   its database/files/checksum files and the installer cache bundle (613
@@ -80,6 +80,9 @@ Additional notes:
   generated `<distro>, with Linux <kernel>` entries; the package upgrade hook
   also updates `/etc/default/grub` and regenerates an existing
   `/boot/grub/grub.cfg` when GRUB is installed.
+- `base` includes `gcompat`, Alpine's glibc compatibility layer, so many
+  glibc-linked binaries can run on the musl system; the package is also
+  directly installable from `[vimusl-extra]`.
 - The default login shell for new users is `/bin/bash` (and existing
   `/bin/sh`/`/bin/ash` accounts are switched to Bash on package upgrade).
   `/etc/default/useradd` sets `SHELL=/bin/bash` for future `useradd` calls,
@@ -255,9 +258,9 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 609 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 610 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1050 base/desktop packages)
+  1052 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 
 Alpine packages are cached under `.cache/` and repackaging is incremental.
@@ -310,9 +313,9 @@ without downloading.
 
 ## Verification
 
-The current build (1606 packages) has been tested with:
+The current build (1607 packages) has been tested with:
 
-- A full CLI scan of all 1606 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1607 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -368,7 +371,7 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 609 optional/application packages and
+  `vimusl-extra.files`, `SHA256SUMS`, 610 optional/application/glibc-compat packages and
   the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
@@ -382,7 +385,7 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1050
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1052
 base/desktop packages (currently about 1.94 GB, under GitHub's 2 GiB
 per-asset limit).  Extra application packages are intentionally excluded from
 the bundle to keep it below that limit.  The installer downloads the bundle
