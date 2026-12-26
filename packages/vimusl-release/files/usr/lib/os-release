@@ -1,5 +1,5 @@
 NAME="Visnux"
-PRETTY_NAME="Visnux Linux (musl)"
+PRETTY_NAME="Visnux Linux"
 ID=visnux
 ID_LIKE=alpine
 BUILD_ID=rolling
