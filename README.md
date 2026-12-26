@@ -53,8 +53,9 @@ Additional notes:
   bootloader, GPU and kernel selections (currently 1050 packages, about
   1.79 GiB).  GitHub limits a release to 1,000 assets, so 997 packages plus
   the database/checksum files live in `v1` and the 53 optional desktop
-  packages live in the `v1-extra` prerelease; both are configured as
-  `Server` entries in `config/pacman.conf` and the installed mirrorlist.
+  packages live in the `v1-extra` prerelease; they are configured as the
+  `[vimusl]` and `[vimusl-extra]` repositories in `config/pacman.conf` and the
+  installed mirrorlists.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - Xfce uses LightDM + seatd and does not install the elogind daemon.  The KDE
   path keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and
@@ -212,13 +213,19 @@ access to Alpine's mirrors and the Arch/VSX package URLs.
 
 ```sh
 python3 scripts/build_repo.py --jobs 8 --zstd-level 9
+python3 scripts/split_release.py
 ```
 
-Outputs:
+`build_repo.py` produces a full staging tree; `split_release.py` splits it
+according to `[release_extra].packages` in `build.toml` and generates both
+pacman databases.  Outputs:
 
-- `repo/x86_64/` — pacman repository and `.pkg.tar.zst` packages
-- `repo/release/` — release staging containing `vimusl.db`, `vimusl.files`
-  and every package, ready to upload as GitHub Release assets
+- `repo/x86_64/` — all `.pkg.tar.zst` packages plus `vimusl.db`/`vimusl.files`
+  and `vimusl-extra.db`/`vimusl-extra.files` for local testing
+- `repo/release/` — primary `v1` release staging containing `vimusl.db`,
+  `vimusl.files`, `SHA256SUMS` and 997 core packages
+- `repo/release-extra/` — optional `v1-extra` staging containing
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS` and 53 extra packages
 - `build/closure.json` — resolved package closure and virtual dependency choices
 
 Alpine packages are cached under `.cache/` and repackaging is incremental.
@@ -317,25 +324,23 @@ The current build (1050 packages) has been tested with:
 
 The repository is served from GitHub Releases under `realv1sta/vimusl`.
 GitHub allows at most 1,000 assets per release, so the published repository is
-split across two assets stores configured as two `Server` lines:
+split into two pacman repositories:
 
-- the main `v1` release (latest) has `vimusl.db`, `vimusl.files`, `SHA256SUMS`
-  and 997 packages (the core minimal/kernel/desktop closure);
-- the `v1-extra` prerelease has the 53 optional desktop packages.
+- `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
+  `SHA256SUMS` and 997 core packages;
+- `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
+  `vimusl-extra.files`, `SHA256SUMS` and 53 optional desktop packages.
 
-`config/pacman.conf`, `config/mirrorlist` and
-`packages/vimusl-release/files/etc/pacman.d/mirrorlist` list both.  The
-installer writes both servers into its temporary pacman config as well.
+`config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
+matching files in `packages/vimusl-release/files/etc/` define both repositories.
+The installer writes both `[vimusl]` and `[vimusl-extra]` sections into its
+temporary pacman config.
 
-```sh
-(cd repo/release && sha256sum *.pkg.tar.zst vimusl.db vimusl.files > SHA256SUMS)
-# upload changed/new core assets to v1, and extra package assets to v1-extra
-gh release upload v1 --repo realv1sta/vimusl --clobber <files...>
-gh release upload v1-extra --repo realv1sta/vimusl --clobber <extra-files...>
-```
-
-Keep `v1` as the latest release and `v1-extra` as a prerelease, remove stale
-assets from both, and never let either release exceed 1,000 assets.
+After `build_repo.py`, run `scripts/split_release.py`, then upload changed/new
+files from `repo/release/` to `v1` and from `repo/release-extra/` to
+`v1-extra` (using `gh release upload --clobber` or the API one file at a time so
+neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
+`v1-extra` as a prerelease, and remove stale assets from both.
 
 ## Limitations
 
@@ -361,9 +366,10 @@ assets from both, and never let either release exceed 1,000 assets.
   only 465 dangling `.mo` symlinks and no translation files), so it is excluded
   from the repository; KDE's `ki18n` works without those missing translations.
 - Because of GitHub's 1,000-asset limit, optional desktop packages are in the
-  `v1-extra` prerelease; targets need both `Server` lines (the current
-  `vimusl-release` mirrorlist and installer config provide both).  Limine
-  omits cross-architecture EFI and CD/PXE images.
+  `[vimusl-extra]` repository stored in the `v1-extra` prerelease; targets need
+  both repository sections (the current `vimusl-release` config/mirrorlists and
+  installer provide both).  Limine omits cross-architecture EFI and CD/PXE
+  images.
 - External kernel headers are repackaged from Arch/VSX packages; their
   glibc-built host tools are replaced with Alpine's musl-built tools.  Building
   out-of-tree modules also requires `base-devel` (GCC/make/Perl) in the target.

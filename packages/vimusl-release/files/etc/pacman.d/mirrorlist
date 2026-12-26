@@ -1,5 +1,3 @@
 # vimusl repository server list.
 # The repository is served as GitHub Release assets for realv1sta/vimusl.
 Server = https://github.com/realv1sta/vimusl/releases/latest/download
-# Additional optional packages live in the v1-extra prerelease.
-Server = https://github.com/realv1sta/vimusl/releases/download/v1-extra

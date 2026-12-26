@@ -1,0 +1,3 @@
+# vimusl optional package repository.
+# Stored in the v1-extra prerelease of realv1sta/vimusl.
+Server = https://github.com/realv1sta/vimusl/releases/download/v1-extra
