@@ -1,6 +1,6 @@
 {
   "name": "vimusl-gpu",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "GPU driver package set for vimusl (Mesa, Vulkan, VA-API and Xorg DDX drivers available for musl)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

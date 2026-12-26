@@ -1,6 +1,6 @@
 {
   "name": "vimusl-bootloaders",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "Bootloader package closure used by the Visnux installer (GRUB, os-prober, efibootmgr, Limine)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

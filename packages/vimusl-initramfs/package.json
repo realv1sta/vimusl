@@ -1,10 +1,27 @@
 {
   "name": "vimusl-initramfs",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "Initramfs trigger and Arch-compatible mkinitcpio shim for vimusl (uses Alpine mkinitfs)",
   "url": "https://github.com/realv1sta/vimusl",
-  "license": ["MIT"],
+  "license": [
+    "MIT"
+  ],
   "arch": "any",
-  "depends": ["mkinitfs", "busybox", "busybox-binsh", "cpio", "gzip", "findutils", "coreutils", "sed", "kmod", "lddtree", "blkid"],
-  "provides": ["initramfs-generator", "mkinitcpio"]
+  "depends": [
+    "mkinitfs",
+    "busybox",
+    "busybox-binsh",
+    "cpio",
+    "gzip",
+    "findutils",
+    "coreutils",
+    "sed",
+    "kmod",
+    "lddtree",
+    "blkid"
+  ],
+  "provides": [
+    "initramfs-generator",
+    "mkinitcpio"
+  ]
 }

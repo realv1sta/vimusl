@@ -1,6 +1,6 @@
 {
   "name": "vulkan-nouveau",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "Mesa Vulkan driver for Nouveau (Arch-compatible name for Alpine mesa-vulkan-nouveau)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

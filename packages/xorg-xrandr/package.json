@@ -1,6 +1,6 @@
 {
   "name": "xorg-xrandr",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "Xorg xrandr utility (Arch-compatible package name for Alpine xrandr)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

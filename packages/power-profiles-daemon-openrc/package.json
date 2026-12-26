@@ -1,6 +1,6 @@
 {
   "name": "power-profiles-daemon-openrc",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "OpenRC service script for power-profiles-daemon (vimusl compatibility package)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
