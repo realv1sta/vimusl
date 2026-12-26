@@ -36,9 +36,6 @@ case "$cmd" in
         esac
         ;;
     reboot|poweroff|halt|shutdown)
-        if [ "$init_name" = "openrc" ] && [ "$cmd" = "shutdown" ]; then
-            exec /bin/busybox shutdown "$@"
-        fi
         req=$cmd
         if [ "$cmd" = "shutdown" ]; then
             req=poweroff
@@ -48,6 +45,9 @@ case "$cmd" in
                     -h|-H|-P|--poweroff|--halt) req=poweroff ;;
                 esac
             done
+            # Don't pass shutdown's own arguments (now, -r, -h, ...) to the
+            # init-specific power command.
+            set --
         fi
         case "$init_name" in
             dinit)

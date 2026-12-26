@@ -158,6 +158,19 @@ add_depends = ["bash", "alpine-baselayout-data", "ssl_client"]
 "usr/lib/vimusl/bin/wc" = "/bin/busybox"
 "usr/lib/vimusl/bin/xargs" = "/bin/busybox"
 
+[overrides.dbus-daemon-launch-helper]
+# Make sure the messagebus account exists before the generated ownership
+# block chowns the setuid launch helper to root:messagebus.
+[overrides.dbus-daemon-launch-helper.script_append]
+post_install = """
+addgroup -S messagebus 2>/dev/null || true
+adduser -S -D -H -h /dev/null -s /sbin/nologin -G messagebus -g messagebus messagebus 2>/dev/null || true
+"""
+post_upgrade = """
+addgroup -S messagebus 2>/dev/null || true
+adduser -S -D -H -h /dev/null -s /sbin/nologin -G messagebus -g messagebus messagebus 2>/dev/null || true
+"""
+
 [overrides.busybox.script_append]
 post_install = """
 /bin/busybox addgroup -S klogd 2>/dev/null || true
@@ -405,6 +418,31 @@ add_depends = ["perl", "vpnc-openrc"]
 # installed package sets explicitly.
 [overrides.dbus]
 add_depends = ["dbus-daemon-launch-helper"]
+# Upstream post_install uses "exec dbus-uuidgen", which would prevent any
+# appended repair code from running.  Replace it so the post-install can also
+# fix the setuid helper when it was installed before the messagebus account
+# existed.
+drop_functions = ["post_install"]
+# The dbus-daemon-launch-helper package can be installed before the dbus
+# package creates the messagebus user/group.  Its generated post-install
+# chown then silently fails, leaving the setuid helper root:root (mode 4750),
+# so the unprivileged system bus cannot execute it and D-Bus activation
+# (polkit, etc.) fails with EACCES.  Repair ownership again once dbus is
+# installed.
+[overrides.dbus.script_append]
+post_install = """
+dbus-uuidgen --ensure=/etc/machine-id
+if [ -e /usr/libexec/dbus-daemon-launch-helper ] && grep -q '^messagebus:' /etc/group; then
+    chown root:messagebus /usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true
+    chmod 4750 /usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true
+fi
+"""
+post_upgrade = """
+if [ -e /usr/libexec/dbus-daemon-launch-helper ] && grep -q '^messagebus:' /etc/group; then
+    chown root:messagebus /usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true
+    chmod 4750 /usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true
+fi
+"""
 
 [overrides.util-linux]
 add_depends = [

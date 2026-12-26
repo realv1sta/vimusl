@@ -45,11 +45,23 @@ _visnux_display_manager_post() {
     fi
 }
 
+# The setuid D-Bus activation helper must be executable by the messagebus
+# user (group messagebus, mode 4750).  If it was installed before the dbus
+# package created that account, its ownership was left root:root and D-Bus
+# activation (polkit/logind shutdown menu) fails with EACCES.
+_visnux_dbus_helper_post() {
+    if [ -e /usr/libexec/dbus-daemon-launch-helper ] && grep -q '^messagebus:' /etc/group 2>/dev/null; then
+        chown root:messagebus /usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true
+        chmod 4750 /usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true
+    fi
+}
+
 _visnux_post() {
     _visnux_environment_post
     _visnux_default_shell_post
     _visnux_grub_post
     _visnux_display_manager_post
+    _visnux_dbus_helper_post
 }
 
 # Brand GRUB as Visnux Linux instead of the default "<distro>, with Linux <kernel>"

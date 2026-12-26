@@ -28,8 +28,8 @@ Arch-like names, meta package closures and configuration:
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
 | `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-8), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
-| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0`, the regular `[user@host cwd]$` prompt and GRUB `Visnux Linux` menu branding |
-| `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` |
+| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0`, the regular `[user@host cwd]$` prompt, GRUB `Visnux Linux` menu branding and D-Bus launch-helper permission repair |
+| `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` (with `shutdown -r/-h/-P now` support for all inits) |
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
 | `vimusl-bootloaders` | Bootloader closure: `grub`, `efibootmgr`, `os-prober` and `limine` |
@@ -102,6 +102,14 @@ Additional notes:
   `/etc/default/useradd` sets `SHELL=/bin/bash` for future `useradd` calls,
   and kitty is configured system-wide with `confirm_os_window_close 0` so
   closing a normal terminal does not prompt about `/bin/sh`.
+- Desktop shutdown/reboot is repaired: the setuid
+  `/usr/libexec/dbus-daemon-launch-helper` is owned by `root:messagebus`
+  (mode 4750) in package post-install scripts and by the `vimusl-release`
+  upgrade hook, so system D-Bus can activate `polkitd`.  Without the correct
+  group, logind shutdown/reboot requests from KDE/Xfce failed with polkit
+  activation errors, and `/sbin/shutdown` on OpenRC previously tried a
+  missing BusyBox applet; `vimusl-init` now maps shutdown options properly
+  for OpenRC, dinit and runit.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - Xfce uses LightDM + seatd and does not install the elogind daemon.  The KDE
   path keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and
