@@ -51,11 +51,11 @@ Additional notes:
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
   kernel dependency closure (997 packages), while `v1-extra` contains the
   optional desktop packages, daily-driver applications, the Wayland desktop
-  stack, glibc compatibility packages and their dependencies (645 packages
-  total).  Altogether there are 1642 packages.  GitHub limits a release to
+  stack, glibc compatibility packages and their dependencies (649 packages
+  total).  Altogether there are 1646 packages.  GitHub limits a release to
   1,000 assets, so `v1` also carries its database/checksum files (1,000
   assets) and `v1-extra` carries its database/files/checksum files and the
-  installer cache bundle (649 assets); both are configured in
+  installer cache bundle (653 assets); both are configured in
   `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -69,12 +69,14 @@ Additional notes:
   `gnumeric`), container/VM tools (`docker`, `podman`, `flatpak`,
   `qemu-system-x86_64`, `virt-manager`), KDE utilities (`okular`, `gwenview`,
   `ark`, `spectacle`, `kdeconnect`), and the MangoWM/Wayland desktop stack
-  (`mangowm`, `waybar`, `alacritty`, `fish`, `starship`, `py3-pywal`, `awww`,
-  `pipx`, `nemo`, `vscodium`, `librewolf`, `ani-cli`).  VSCodium comes from
-  Alpine's `testing` repository (musl-native Electron), while `ani-cli` is a
-  custom package shipped by this repository.  Install them with the normal
-  repository command, for example `sudo pacman -S firefox neovim docker` or
-  `sudo pacman -S mangowm waybar vscodium librewolf ani-cli`.
+  (`mangowm`, `niri`, `waybar`, `swaybg`, `alacritty`, `fish`, `starship`,
+  `py3-pywal`, `awww`, `pipx`, `nemo`, `vscodium`, `librewolf`, `ani-cli`)
+  and `cemu`.  VSCodium and Cemu come from Alpine's `testing` repository
+  (musl-native Electron and Wii U emulator), while `ani-cli` is a custom
+  package shipped by this repository.  Install them with the normal repository
+  command, for example `sudo pacman -S firefox neovim docker` or
+  `sudo pacman -S mangowm waybar vscodium librewolf ani-cli`, and
+  `sudo pacman -S niri swaybg cemu`.
 - Display managers get a clean tty1: the musl installer and the
   `vimusl-release` upgrade hook comment out the `/etc/inittab` tty1 getty,
   drop runit/dinit tty1 getty wiring when a desktop is installed, and make the
@@ -263,7 +265,7 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 645 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 649 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1052 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
@@ -321,9 +323,9 @@ without downloading.
 
 ## Verification
 
-The current build (1642 packages) has been tested with:
+The current build (1646 packages) has been tested with:
 
-- A full CLI scan of all 1642 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1646 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -380,7 +382,7 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 645 optional/application/glibc-compat packages and
+  `vimusl-extra.files`, `SHA256SUMS`, 649 optional/application/glibc-compat packages and
   the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
