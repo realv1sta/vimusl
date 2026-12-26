@@ -1,6 +1,6 @@
 {
   "name": "vimusl-release",
-  "version": "1-2",
+  "version": "1-3",
   "desc": "vimusl release identity, pacman repository configuration and default OpenRC runlevels",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

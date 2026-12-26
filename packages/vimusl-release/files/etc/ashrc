@@ -1,0 +1,3 @@
+# Interactive BusyBox ash startup file (ENV=/etc/ashrc).
+# Use the regular Arch-style [user@host cwd]$ prompt instead of ash's bare ~ $.
+PS1='[\u@\h \W]\$ '
