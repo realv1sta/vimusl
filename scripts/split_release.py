@@ -12,6 +12,7 @@ build.toml, writes separate pacman databases, and creates:
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -58,7 +59,10 @@ def write_sums(directory: Path) -> None:
 
 def main() -> int:
     cfg = tomllib.loads((ROOT / "build.toml").read_text())
-    extra_names = set(cfg.get("release_extra", {}).get("packages", []))
+    closure_path = ROOT / "build" / "closure.json"
+    closure = json.loads(closure_path.read_text()) if closure_path.exists() else {}
+    extra_roots = set(closure.get("extra_only", []))
+    extra_names = set(cfg.get("release_extra", {}).get("packages", [])) | extra_roots
     repo = ROOT / "repo" / "x86_64"
     full = ROOT / "repo" / "release"
 
@@ -127,8 +131,9 @@ def main() -> int:
         # bursts of anonymous release-asset downloads (HTTP 429); extracting
         # this tarball into /var/cache/pacman/pkg avoids per-package downloads.
         bundle = extra_dir / "vimusl-packages.tar"
+        bundle_names = [n for n in sorted(all_packages) if n not in extra_roots]
         with tarfile.open(bundle, "w", format=tarfile.GNU_FORMAT) as tf:
-            for name in sorted(all_packages):
+            for name in bundle_names:
                 p = repo / all_packages[name].name
                 ti = tf.gettarinfo(str(p), arcname=p.name)
                 ti.uid = ti.gid = 0
@@ -136,7 +141,8 @@ def main() -> int:
                 ti.mode = 0o644
                 with open(p, "rb") as fh:
                     tf.addfile(ti, fh)
-        print(f"cache bundle: {bundle} ({bundle.stat().st_size} bytes)", flush=True)
+        print(f"cache bundle: {bundle} ({bundle.stat().st_size} bytes, "
+              f"{len(bundle_names)} packages)", flush=True)
         write_sums(extra_dir)
 
     print(f"primary: {len(primary)} packages + 3 metadata = {len(primary) + 3} assets in {full}")

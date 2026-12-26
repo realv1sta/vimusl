@@ -28,7 +28,7 @@ Arch-like names, meta package closures and configuration:
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
 | `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-7), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
-| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links and the regular `[user@host cwd]$` shell prompt config |
+| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0` and the regular `[user@host cwd]$` shell prompt config |
 | `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` |
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
@@ -48,14 +48,33 @@ enabled in the target's `/etc/pacman.conf`.
 
 Additional notes:
 
-- The repository is curated: it contains only the dependency closure needed
-  for the minimal install and the Visnux KDE Plasma / Xfce desktop,
-  bootloader, GPU and kernel selections (currently 1050 packages, about
-  1.79 GiB).  GitHub limits a release to 1,000 assets, so 997 packages plus
-  the database/checksum files live in `v1` and the 53 optional desktop
-  packages live in the `v1-extra` prerelease; they are configured as the
-  `[vimusl]` and `[vimusl-extra]` repositories in `config/pacman.conf` and the
-  installed mirrorlists.
+- The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
+  kernel dependency closure (997 packages), while `v1-extra` contains the 53
+  optional desktop packages plus 556 daily-driver applications and their
+  dependencies (609 packages total).  Altogether there are 1606 packages
+  (about 3.94 GiB).  GitHub limits a release to 1,000 assets, so `v1` also
+  carries its database/checksum files (1,000 assets) and `v1-extra` carries
+  its database/files/checksum files and the installer cache bundle (613
+  assets); both are configured in `config/pacman.conf` and the installed
+  mirrorlists.
+- The `v1-extra` application set is defined by `[extra_packages].roots` in
+  `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
+  `neovim`, `vim`, `helix`, `tmux`, `zellij`, `fzf`, `ripgrep`, `fd`, `bat`,
+  `eza`, `lazygit`), system/network utilities (`btop`, `htop`, `nmap`,
+  `wireshark`, `tailscale`, `openvpn`, `remmina`), development toolchains
+  (`python3`, `nodejs`, `go`, `rust`, `clang18`, `openjdk21`, `cmake`,
+  `meson`), browsers and communication (`firefox`, `chromium`, `thunderbird`,
+  `telegram-desktop`), media/office/graphics (`mpv`, `vlc`, `yt-dlp`,
+  `gimp`, `inkscape`, `krita`, `obs-studio`, `libreoffice`, `abiword`,
+  `gnumeric`), container/VM tools (`docker`, `podman`, `qemu-system-x86_64`,
+  `virt-manager`), and KDE utilities (`okular`, `gwenview`, `ark`,
+  `spectacle`, `kdeconnect`).  Install them with the normal repository
+  command, for example `sudo pacman -S firefox neovim docker`.
+- The default login shell for new users is `/bin/bash` (and existing
+  `/bin/sh`/`/bin/ash` accounts are switched to Bash on package upgrade).
+  `/etc/default/useradd` sets `SHELL=/bin/bash` for future `useradd` calls,
+  and kitty is configured system-wide with `confirm_os_window_close 0` so
+  closing a normal terminal does not prompt about `/bin/sh`.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - Xfce uses LightDM + seatd and does not install the elogind daemon.  The KDE
   path keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and
@@ -217,16 +236,18 @@ python3 scripts/split_release.py
 ```
 
 `build_repo.py` produces a full staging tree; `split_release.py` splits it
-according to `[release_extra].packages` in `build.toml` and generates both
-pacman databases.  Outputs:
+according to `[release_extra].packages` plus the `extra_only` closure recorded
+for `[extra_packages].roots` in `build.toml`, and generates both pacman
+databases.  Outputs:
 
 - `repo/x86_64/` — all `.pkg.tar.zst` packages plus `vimusl.db`/`vimusl.files`
   and `vimusl-extra.db`/`vimusl-extra.files` for local testing
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 53 extra packages
-  and `vimusl-packages.tar` (a single-request cache bundle of all packages)
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 609 extra
+  packages and `vimusl-packages.tar` (a single-request cache bundle of the
+  1050 base/desktop packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 
 Alpine packages are cached under `.cache/` and repackaging is incremental.
@@ -279,12 +300,17 @@ without downloading.
 
 ## Verification
 
-The current build (1050 packages) has been tested with:
+The current build (1606 packages) has been tested with:
 
-- A full CLI scan of all 1050 packages: no unresolved dependencies, no
-  missing `NEEDED` shared libraries, no glibc interpreters or `NEEDED` libs,
-  no duplicate file ownership, no broken symlinks, no `.INSTALL` syntax errors,
-  and all shared objects are musl (`/lib/ld-musl-x86_64.so.1`).
+- A full CLI scan of all 1606 packages: no unresolved dependencies, no real
+  missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
+  path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
+  interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
+  syntax errors, and all shared objects are musl
+  (`/lib/ld-musl-x86_64.so.1`).  The three dangling symlinks are expected
+  optional paths: `java-common` creates `/usr/lib/jvm/default-jvm` from its
+  install trigger, and Thunderbird's hunspell/hyphen links light up once
+  optional dictionary packages are installed.
 - Clean local musl desktop installations with the restored optional packages:
   - Xfce + Arch kernel + dinit (630 packages), including Noto/emoji/Hack fonts,
     AT-SPI, locale utility and ELOV-fork fastfetch with the built-in Visnux
@@ -302,12 +328,10 @@ The current build (1050 packages) has been tested with:
   `poweroff`.
 - Minimal, Xfce and KDE closure counts in the current build: 208 / 627-630 /
   964-967 packages depending on init selection.
-- A full CLI sanity scan of all packages: no unresolved dependencies, no
-  missing `NEEDED` shared libraries, no glibc interpreters or `NEEDED` libs,
-  no duplicate file ownership, no broken symlinks, no `.INSTALL` syntax errors,
-  and all shared objects are musl (`/lib/ld-musl-x86_64.so.1`).  The only
-  shebang findings are optional/non-target files (fish/zsh and Android shell
-  integration scripts, pacman bash config hints and Perl-internal scripts).
+- A full CLI sanity scan of all packages confirms the same results after the
+  application set was added.  The only shebang findings are optional/non-target
+  files (fish/zsh and Android shell integration scripts, pacman bash config
+  hints, CMake compiler-ID templates and Perl-internal scripts).
 - Out-of-tree module builds against both `/lib/modules/7.3.11-arch1-2/build`
   and `/lib/modules/7.3.8-vsx/build` using the target's musl GCC, including
   objtool/BTF processing, produce valid `.ko` files.
@@ -334,7 +358,8 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS` and 53 optional desktop packages.
+  `vimusl-extra.files`, `SHA256SUMS`, 609 optional/application packages and
+  the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
 matching files in `packages/vimusl-release/files/etc/` define both repositories.
@@ -347,11 +372,14 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of every
-package (currently about 1.94 GB, under GitHub's 2 GiB per-asset limit).  The
-installer downloads this once, extracts it into `/mnt/var/cache/pacman/pkg`,
-and then `pacstrap` only fetches the small repository databases — avoiding
-GitHub's HTTP 429 rate limit on large bursts of individual release downloads.
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1050
+base/desktop packages (currently about 1.94 GB, under GitHub's 2 GiB
+per-asset limit).  Extra application packages are intentionally excluded from
+the bundle to keep it below that limit.  The installer downloads the bundle
+once, extracts it into `/mnt/var/cache/pacman/pkg`, and then `pacstrap` only
+fetches the small repository databases — avoiding GitHub's HTTP 429 rate limit
+on large bursts of individual release downloads.  Applications installed later
+through `[vimusl-extra]` are fetched normally from the release.
 
 ## Limitations
 

@@ -8,10 +8,31 @@ _visnux_environment_post() {
     fi
 }
 
-post_install() {
+# Make bash the default login shell for root and regular users that currently
+# use BusyBox ash.
+_visnux_default_shell_post() {
+    if [ -x /usr/sbin/usermod ] && [ -f /etc/passwd ]; then
+        while IFS=: read -r uname _ uid _ _ _ shell; do
+            case "$shell" in
+                /bin/sh|/bin/ash|/bin/busybox)
+                    if [ "$uid" = "0" ] || { [ "$uid" -ge 1000 ] 2>/dev/null && [ "$uid" -lt 65534 ]; }; then
+                        /usr/sbin/usermod -s /bin/bash "$uname" 2>/dev/null || true
+                    fi
+                    ;;
+            esac
+        done < /etc/passwd
+    fi
+}
+
+_visnux_post() {
     _visnux_environment_post
+    _visnux_default_shell_post
+}
+
+post_install() {
+    _visnux_post
 }
 
 post_upgrade() {
-    _visnux_environment_post
+    _visnux_post
 }

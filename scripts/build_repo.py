@@ -259,6 +259,7 @@ class Closure:
     resolutions: list[dict[str, Any]]
     ambiguous: list[dict[str, Any]]
     external: dict[str, dict[str, Any]] = field(default_factory=dict)
+    extra_only: list[str] = field(default_factory=list)
 
 
 def dep_base_name(token: str) -> str:
@@ -424,6 +425,39 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
                 selected[name] = index.packages[name]
                 queue.append(selected[name])
 
+    # Extra application packages are seeded as repository roots but are not
+    # pulled into the base/desktop install closure.  They are published in the
+    # v1-extra repository and excluded from the installer cache bundle.
+    base_selected = set(selected)
+    extra_roots = list(config.get("extra_packages", {}).get("roots", []))
+    resolver.selected = set(selected)
+    for root in extra_roots:
+        res = resolver.resolve(root, f"extra:{root}")
+        if res is None:
+            raise RuntimeError(f"invalid extra_packages root {root!r}")
+        resolver.resolutions.append({"requester": f"extra:{root}", "raw": root,
+                                     "resolved": f"{res.kind}:{res.name}"})
+        if res.kind == "alpine":
+            pkg = index.packages[res.name]
+            if res.name not in selected:
+                selected[res.name] = pkg
+                resolver.selected.add(res.name)
+                queue.append(pkg)
+    while queue:
+        pkg = queue.popleft()
+        d = resolver.overridden_depends(pkg)
+        deps[f"alpine:{pkg.name}"] = d
+        for name in d:
+            if name in custom or name in external:
+                continue
+            if name not in selected:
+                if name not in index.packages:
+                    raise RuntimeError(f"{pkg.name}: dependency {name} is not an Alpine package")
+                selected[name] = index.packages[name]
+                resolver.selected.add(name)
+                queue.append(selected[name])
+    extra_only = sorted(set(selected) - base_selected)
+
     def known(name: str) -> bool:
         return name in custom or name in selected or name in external
 
@@ -453,7 +487,8 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
     ambiguous = [a for a in resolver.ambiguous if included(a["requester"])]
     ambiguous.sort(key=lambda a: (a["requester"], a["dep"]))
     return Closure(custom=custom, selected=dict(sorted(selected.items())), deps=deps,
-                   resolutions=resolutions, ambiguous=ambiguous, external=external)
+                   resolutions=resolutions, ambiguous=ambiguous, external=external,
+                   extra_only=extra_only)
 
 
 # ---------------------------------------------------------------------------
@@ -1565,6 +1600,7 @@ def build_repo(args: argparse.Namespace) -> int:
         "custom": {n: p.version for n, p in closure.custom.items()},
         "external": {n: {"version": e.get("version", ""), "source": e.get("source", "")}
                      for n, e in closure.external.items()},
+        "extra_only": closure.extra_only,
         "deps": closure.deps,
         "ambiguous": closure.ambiguous,
     }, indent=2, sort_keys=True) + "\n")
