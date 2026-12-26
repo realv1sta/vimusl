@@ -240,7 +240,7 @@ without downloading.
 The current build has been tested with:
 
 - Clean `pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware`
-  installations (185 packages) with no scriptlet/file-conflict errors and a
+  installations (180 packages) with no scriptlet/file-conflict errors and a
   generated `/boot/initramfs-lts`.
 - Clean musl Xfce `pacstrap` installations with:
   - Arch kernel + dinit (606 packages), generating `/boot/vmlinuz-arch` and
