@@ -1,0 +1,13 @@
+{
+  "name": "opsec",
+  "version": "1.0-2",
+  "desc": "Echoes opsec.",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash"
+  ]
+}

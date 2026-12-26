@@ -1,0 +1,15 @@
+{
+  "name": "sys-update",
+  "version": "2.0-4",
+  "desc": "Update your packages across multiple package managers right into your terminal!",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash",
+    "coreutils",
+    "git"
+  ]
+}

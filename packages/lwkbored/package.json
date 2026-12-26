@@ -1,0 +1,14 @@
+{
+  "name": "lwkbored",
+  "version": "1.0-1",
+  "desc": "yo vista do ur repos have Nvidia dkms 580?",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash",
+    "coreutils"
+  ]
+}

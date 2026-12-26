@@ -1,0 +1,13 @@
+{
+  "name": "fly-facts",
+  "version": "1.0-1",
+  "desc": "Fun facts about airplanes.",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash"
+  ]
+}

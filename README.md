@@ -51,11 +51,11 @@ Additional notes:
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
   kernel dependency closure (997 packages), while `v1-extra` contains the
   optional desktop packages, daily-driver applications, the Wayland desktop
-  stack, glibc compatibility packages and their dependencies (649 packages
-  total).  Altogether there are 1646 packages.  GitHub limits a release to
+  stack, glibc compatibility packages, the ported ELOV collection and their
+  dependencies (669 packages total).  Altogether there are 1666 packages.  GitHub limits a release to
   1,000 assets, so `v1` also carries its database/checksum files (1,000
   assets) and `v1-extra` carries its database/files/checksum files and the
-  installer cache bundle (653 assets); both are configured in
+  installer cache bundle (673 assets); both are configured in
   `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -77,6 +77,13 @@ Additional notes:
   command, for example `sudo pacman -S firefox neovim docker` or
   `sudo pacman -S mangowm waybar vscodium librewolf ani-cli`, and
   `sudo pacman -S niri swaybg cemu`.
+- ELOV's packages are ported to musl and published in `v1-extra`:
+  `andy`, `beamy`, `damarts`, `elovclock`, `fakerm`, `fly-facts`, `hi`,
+  `lfsinstaller`, `lwkbored`, `mayoo`, `opsec`, `opsec-premium`,
+  `pisa-popa-kaka`, `scs` (native musl Rust build), `simpleroot`, `sirioja`,
+  `sys-update`, `victo`, `wedding` and `xpen`.  The existing `fastfetch` and
+  `vsx-kernel`/`vsx-kernel-headers` already cover the ELOV fork/kernel
+  packages; the old `visnux` kernel and headers are intentionally not ported.
 - Display managers get a clean tty1: the musl installer and the
   `vimusl-release` upgrade hook comment out the `/etc/inittab` tty1 getty,
   drop runit/dinit tty1 getty wiring when a desktop is installed, and make the
@@ -265,7 +272,7 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 649 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 669 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1052 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
@@ -323,9 +330,9 @@ without downloading.
 
 ## Verification
 
-The current build (1646 packages) has been tested with:
+The current build (1666 packages) has been tested with:
 
-- A full CLI scan of all 1646 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1666 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -382,7 +389,7 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 649 optional/application/glibc-compat packages and
+  `vimusl-extra.files`, `SHA256SUMS`, 669 optional/application/glibc-compat packages and
   the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the

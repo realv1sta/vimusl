@@ -1,0 +1,15 @@
+{
+  "name": "simpleroot",
+  "version": "1.0-1",
+  "desc": "A script to simplify the process of chrooting into a new environment without manually typing the required commands to mount the virtual filesystems!",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash",
+    "coreutils",
+    "util-linux"
+  ]
+}

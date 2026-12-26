@@ -1,0 +1,17 @@
+{
+  "name": "elovclock",
+  "version": "1.0-1",
+  "desc": "My recreation of peaclock in python",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "python3",
+    "coreutils"
+  ],
+  "symlinks": {
+    "usr/bin/elovclock": "/usr/lib/elovclock/main.py"
+  }
+}

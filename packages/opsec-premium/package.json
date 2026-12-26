@@ -1,0 +1,15 @@
+{
+  "name": "opsec-premium",
+  "version": "1.0-1",
+  "desc": "rm -rf's your WHOLE system",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash",
+    "coreutils",
+    "sudo"
+  ]
+}

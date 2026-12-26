@@ -1,0 +1,14 @@
+{
+  "name": "lfsinstaller",
+  "version": "1.0-1",
+  "desc": "installs linux from scratch maybe",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash",
+    "coreutils"
+  ]
+}

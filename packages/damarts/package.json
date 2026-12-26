@@ -1,0 +1,13 @@
+{
+  "name": "damarts",
+  "version": "1.0-1",
+  "desc": "displays a damarts quote.",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash"
+  ]
+}

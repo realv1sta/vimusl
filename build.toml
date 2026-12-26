@@ -608,7 +608,27 @@ depend() {
 # Custom application packages listed here are also published only in v1-extra
 # and resolved in the extra stage (instead of seeding the base closure).
 custom = [
+    "andy",
     "ani-cli",
+    "beamy",
+    "damarts",
+    "elovclock",
+    "fakerm",
+    "fly-facts",
+    "hi",
+    "lfsinstaller",
+    "lwkbored",
+    "mayoo",
+    "opsec",
+    "opsec-premium",
+    "pisa-popa-kaka",
+    "scs",
+    "simpleroot",
+    "sirioja",
+    "sys-update",
+    "victo",
+    "wedding",
+    "xpen",
 ]
 roots = [
     "fish",

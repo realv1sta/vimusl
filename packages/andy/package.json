@@ -1,0 +1,13 @@
+{
+  "name": "andy",
+  "version": "1.0-1",
+  "desc": "Prints out a string",
+  "url": "https://github.com/realv1sta/ELOV",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "bash"
+  ]
+}
