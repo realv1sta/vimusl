@@ -603,6 +603,7 @@ roots = [
     "tmux",
     "zellij",
     "screen",
+    "cmatrix",
     "neovim",
     "vim",
     "micro",

@@ -51,7 +51,7 @@ Additional notes:
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
   kernel dependency closure (997 packages), while `v1-extra` contains the 53
   optional desktop packages plus 556 daily-driver applications and their
-  dependencies plus 1 glibc-compat package (610 packages total).  Altogether there are 1607 packages
+  dependencies plus 1 glibc-compat package (611 packages total).  Altogether there are 1608 packages
   (about 3.94 GiB).  GitHub limits a release to 1,000 assets, so `v1` also
   carries its database/checksum files (1,000 assets) and `v1-extra` carries
   its database/files/checksum files and the installer cache bundle (613
@@ -60,14 +60,14 @@ Additional notes:
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
   `neovim`, `vim`, `helix`, `tmux`, `zellij`, `fzf`, `ripgrep`, `fd`, `bat`,
-  `eza`, `lazygit`), system/network utilities (`btop`, `htop`, `nmap`,
+  `eza`, `lazygit`, `cmatrix`), system/network utilities (`btop`, `htop`, `nmap`,
   `wireshark`, `tailscale`, `openvpn`, `remmina`), development toolchains
   (`python3`, `nodejs`, `go`, `rust`, `clang18`, `openjdk21`, `cmake`,
   `meson`), browsers and communication (`firefox`, `chromium`, `thunderbird`,
   `telegram-desktop`), media/office/graphics (`mpv`, `vlc`, `yt-dlp`,
   `gimp`, `inkscape`, `krita`, `obs-studio`, `libreoffice`, `abiword`,
-  `gnumeric`), container/VM tools (`docker`, `podman`, `qemu-system-x86_64`,
-  `virt-manager`), and KDE utilities (`okular`, `gwenview`, `ark`,
+  `gnumeric`), container/VM tools (`docker`, `podman`, `flatpak`,
+  `qemu-system-x86_64`, `virt-manager`), and KDE utilities (`okular`, `gwenview`, `ark`,
   `spectacle`, `kdeconnect`).  Install them with the normal repository
   command, for example `sudo pacman -S firefox neovim docker`.
 - Display managers get a clean tty1: the musl installer and the
@@ -258,7 +258,7 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 610 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 611 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1052 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
@@ -313,9 +313,9 @@ without downloading.
 
 ## Verification
 
-The current build (1607 packages) has been tested with:
+The current build (1608 packages) has been tested with:
 
-- A full CLI scan of all 1607 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1608 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -371,7 +371,7 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 610 optional/application/glibc-compat packages and
+  `vimusl-extra.files`, `SHA256SUMS`, 611 optional/application/glibc-compat packages and
   the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
