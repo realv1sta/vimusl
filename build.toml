@@ -19,11 +19,13 @@ repos = ["main", "community", "testing"]
 "linux-firmware-any" = "linux-firmware"
 
 [alpine_aliases]
-# Use the default (no-elogind) polkit.  Alpine ships both ABI-compatible
-# polkit library variants; installing both would conflict.
 
 [provider_preferences]
-# Prefer the no-elogind polkit shared libraries for the same ABI.
+# Keep the existing polkit package names (so upgrades from installed systems
+# replace them cleanly), but rebuild their payloads from Alpine's
+# elogind-linked polkit variants.  Logind/elogind session tracking is required
+# for polkit to treat the active desktop session as local/active, which lets
+# KDE and Xfce shut down and reboot without an authentication prompt.
 "so:libpolkit-gobject-1.so.0" = "polkit-noelogind-libs"
 "so:libpolkit-agent-1.so.0" = "polkit-noelogind-libs"
 # Qt requires the full ICU data; icu-libs only asks for the virtual icu-data
@@ -492,7 +494,31 @@ add_depends = ["enchant2-hunspell"]
 add_depends = ["vips-jxl", "vips-poppler"]
 
 [overrides.polkit]
-add_depends = ["polkit-openrc"]
+# Repackage Alpine's elogind-enabled polkitd under the existing package name
+# and bump the release so installed systems upgrade to it.
+source_package = "polkit-elogind"
+version_override = "128-r1"
+remove_depends = ["polkit-elogind-libs"]
+add_depends = ["polkit-openrc", "polkit-noelogind-libs", "libelogind"]
+
+[overrides.polkit-noelogind-libs]
+# Likewise use the elogind-linked polkit libraries (kept under the existing
+# package name for a clean pacman upgrade).
+source_package = "polkit-elogind-libs"
+version_override = "128-r1"
+add_depends = ["libelogind"]
+
+[overrides.lightdm-openrc]
+# LightDM needs elogind ready so the greeter and user sessions are registered
+# with logind/polkit.  Redefine depend() (sourced shell, later definition wins).
+[overrides.lightdm-openrc.file_appends]
+"etc/init.d/lightdm" = """
+# vimusl: wait for elogind so LightDM sessions are registered with logind.
+depend() {
+	need localmount dbus elogind
+	provide display-manager
+}
+"""
 
 [overrides.udisks2]
 add_depends = ["udisks2-openrc"]

@@ -33,7 +33,7 @@ Arch-like names, meta package closures and configuration:
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
 | `vimusl-bootloaders` | Bootloader closure: `grub`, `efibootmgr`, `os-prober` and `limine` |
-| `vimusl-desktop-base` | Common desktop runtime: udev, D-Bus, default no-elogind polkit, NetworkManager, PipeWire, Xorg and desktop tools |
+| `vimusl-desktop-base` | Common desktop runtime: udev, D-Bus, elogind-linked polkit, NetworkManager, PipeWire, Xorg and desktop tools |
 | `plasma`, `vimusl-desktop-kde` | KDE Plasma 6 (Alpine Plasma + elogind/SDDM integration), Konsole and Dolphin |
 | `vimusl-desktop-xfce` | Xfce 4 desktop closure with Xorg, Xfce components, LightDM, seatd and Tumbler |
 | `vimusl-gpu`, `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` | GPU/Mesa/Vulkan/VA-API closure and Arch-compatible Vulkan package names |
@@ -105,16 +105,19 @@ Additional notes:
 - Desktop shutdown/reboot is repaired: the setuid
   `/usr/libexec/dbus-daemon-launch-helper` is owned by `root:messagebus`
   (mode 4750) in package post-install scripts and by the `vimusl-release`
-  upgrade hook, so system D-Bus can activate `polkitd`.  Without the correct
-  group, logind shutdown/reboot requests from KDE/Xfce failed with polkit
-  activation errors, and `/sbin/shutdown` on OpenRC previously tried a
-  missing BusyBox applet; `vimusl-init` now maps shutdown options properly
+  upgrade hook, so system D-Bus can activate `polkitd`.  Polkit is built from
+  Alpine's elogind-linked payload (under the existing `polkit` and
+  `polkit-noelogind-libs` package names, release 128-1), and Xfce also enables
+  the `elogind` daemon, so polkit recognizes active local KDE/Xfce sessions.
+  Without these, logind shutdown/reboot requests failed with polkit activation
+  or authorization errors; `/sbin/shutdown` on OpenRC also tried a missing
+  BusyBox applet.  `vimusl-init` now maps `shutdown -r/-h/-P` options properly
   for OpenRC, dinit and runit.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
-- Xfce uses LightDM + seatd and does not install the elogind daemon.  The KDE
-  path keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and
-  kscreenlocker require a logind provider; both paths use the default
-  no-elogind polkit.
+- Xfce uses LightDM + seatd and also installs/enables `elogind` so LightDM,
+  Xfce's logind shutdown path and polkit session tracking work.  The KDE path
+  keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and kscreenlocker
+  require a logind provider; both desktops use elogind-linked polkit.
 - `base` does not install a bootloader; bootloader packages (`grub`,
   `grub-efi`, `grub-bios`, `limine`, `efibootmgr`, `os-prober`) are available
   through `vimusl-bootloaders` and the installer's bootloader selection.
@@ -161,8 +164,8 @@ After installation, the target has:
 - OpenRC enabled with `sysinit`, `boot` and `shutdown` services; `tty1`-`tty6`
   gettys from `/etc/inittab`.  The Visnux installer switches the target from
   BusyBox mdev to udev and enables `dbus`, `networkmanager`,
-  `power-profiles-daemon`, `alsa`, `cgroups` and `udev-postmount`.  For Xfce it
-  enables `seatd` and `lightdm` and configures LightDM with
+  `power-profiles-daemon`, `alsa`, `cgroups`, `elogind` and `udev-postmount`.
+  For Xfce it enables `seatd` and `lightdm` and configures LightDM with
   `logind-check-graphical=false` and the `lightdm-gtk-greeter`/`xfce` session;
   for KDE it enables `elogind` and `sddm`.  dinit and runit use the equivalent
   service definitions described below.
@@ -210,8 +213,8 @@ Init selection is stored in `/etc/vimusl-init` and handled by `vimusl-init`:
   core system (pseudo filesystems, udev, hostname, sysctl, localmount, keymap,
   machine-id, cgroups, gettys) and the `desktop` target waits on symlinks in
   `/etc/dinit.d/desktop.d/`.  `vimusl-desktop-base` links D-Bus,
-  NetworkManager, power-profiles-daemon and ALSA there; Xfce adds `seatd` and
-  `lightdm`, while KDE adds `elogind` and `sddm`.
+  NetworkManager, power-profiles-daemon and ALSA there; both desktops add
+  `elogind` (Xfce also adds `seatd` and `lightdm`, KDE adds `sddm`).
 - `vimusl-init-runit` installs the `/etc/runit/{1,2,3}` stage scripts,
   `/etc/runit/ctrlaltdel` and service directories under `/etc/runit/sv/`.
   Services are enabled by symlinking them into `/etc/runit/runsvdir/default/`;
@@ -305,8 +308,10 @@ without downloading.
   on a specific shell.
 - `grub` pulls in `grub-efi` and `grub-bios` module sets; `mesa` pulls in the
   DRI/EGL/GBM/GL/GLES and software Vulkan drivers.
-- `polkit` uses the default no-elogind variant and provider preferences pick
-  `polkit-noelogind-libs`; `icu-data` prefers `icu-data-full` so Qt and KDE do
+- `polkit` and `polkit-noelogind-libs` are rebuilt from Alpine's
+  `polkit-elogind`/`polkit-elogind-libs` payloads under their existing package
+  names (bumped to 128-1) so installed systems upgrade cleanly and polkit uses
+  elogind session tracking; `icu-data` prefers `icu-data-full` so Qt and KDE do
   not pull conflicting ICU data variants.
 - Alpine's `.trigger` hooks are translated into pacman hooks (GLib schema
   compilation, MIME/icon/font/pixbuf caches, depmod, CA certificates, D-Bus
@@ -382,6 +387,12 @@ The current build (1666 packages) has been tested with:
   includes `CONFIG_DRM_BOCHS=y`, 607 modules, and the LightDM/Xorg greeter now
   starts under QEMU's bochs VGA; the ELOV headers package was stripped of
   glibc host tools and given the Alpine musl kernel tools.
+- `vimusl-init` 1-3 was boot-tested in QEMU on OpenRC: `shutdown -r now` and
+  `shutdown -h now` restart/power off cleanly.  With the repaired D-Bus launch
+  helper and elogind-linked polkit, `pkcheck` authorizes
+  `org.freedesktop.login1.power-off` and `.reboot` from active LightDM (Xfce)
+  and SDDM (KDE) sessions, and `vimusl-release` 1-10 repairs existing installs
+  on upgrade.
 - Earlier verification of the installer's chroot setup (users/passwords,
   locale/hostname/timezone/release identity, SDDM/LightDM configuration),
   GRUB/Limine placeholders for LTS, and the base OpenRC path remains
@@ -435,11 +446,10 @@ through `[vimusl-extra]` are fetched normally from the release.
 - systemd is not available on the musl path.  The default `base` meta package
   still installs the OpenRC stack; selecting dinit or runit adds the matching
   init integration package and switches `/etc/vimusl-init`.
-- Xfce no longer installs the elogind daemon, but Alpine's `libseat` links
-  `libelogind.so.0`, so `libelogind` stays in the Xfce closure as a library
-  dependency.  KDE Plasma 6 Wayland, SDDM and kscreenlocker require a logind
-  provider; KWin in Alpine has no libseat backend, so KDE intentionally keeps
-  `elogind` and SDDM.
+- Xfce installs and enables `elogind` alongside LightDM/seatd so logind
+  session tracking, Xfce's shutdown/reboot actions and elogind-linked polkit
+  work; KDE Plasma 6 Wayland, SDDM and kscreenlocker require the same logind
+  provider (`elogind` + SDDM).
 - Alpine's `iso-codes-lang` package is broken upstream (it currently contains
   only 465 dangling `.mo` symlinks and no translation files), so it is excluded
   from the repository; KDE's `ki18n` works without those missing translations.

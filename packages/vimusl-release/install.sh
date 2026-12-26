@@ -40,9 +40,12 @@ _visnux_display_manager_post() {
     if [ -f /etc/dinit.d/gettys ]; then
         sed -i '/^depends-on[[:space:]]*=[[:space:]]*getty@tty1$/d' /etc/dinit.d/gettys
     fi
-    if [ -f /etc/init.d/sddm ] && ! grep -q 'need .*elogind' /etc/init.d/sddm; then
-        sed -i 's/need dbus localmount/need dbus localmount elogind/' /etc/init.d/sddm
-    fi
+    for svc in sddm lightdm; do
+        if [ -f "/etc/init.d/$svc" ] && ! grep -q 'need .*elogind' "/etc/init.d/$svc"; then
+            sed -i 's/need dbus localmount/need dbus localmount elogind/' "/etc/init.d/$svc"
+            sed -i 's/need localmount dbus/need localmount dbus elogind/' "/etc/init.d/$svc"
+        fi
+    done
 }
 
 # The setuid D-Bus activation helper must be executable by the messagebus

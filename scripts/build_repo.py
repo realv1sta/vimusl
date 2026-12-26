@@ -123,6 +123,21 @@ class ApkPackage:
         return f"{ALPINE_MIRROR}/{self.index.branch}/{self.repo}/{self.index.arch}/{self.name}-{self.version}.apk"
 
 
+def override_source_package(pkg: ApkPackage, ov: dict[str, Any]) -> ApkPackage:
+    """Return the alpine package whose payload this override repackages."""
+    source_name = ov.get("source_package")
+    if not source_name:
+        return pkg
+    source_pkg = pkg.index.packages.get(str(source_name))
+    if source_pkg is None:
+        raise RuntimeError(f"{pkg.name}: source_package {source_name!r} is unknown")
+    return source_pkg
+
+
+def override_package_version(pkg: ApkPackage, ov: dict[str, Any]) -> str:
+    return str(ov.get("version_override") or pkg.version)
+
+
 class AlpineIndex:
     def __init__(self, cache: Path, branch: str, repos: list[str], arch: str = "x86_64", offline: bool = False):
         self.cache = cache
@@ -344,9 +359,10 @@ class Resolver:
 
     def overridden_depends(self, pkg: ApkPackage) -> list[str]:
         ov = self.overrides.get(pkg.name, {})
+        source_pkg = override_source_package(pkg, ov)
         remove = set(ov.get("remove_depends", []))
         result: list[ResolvedDep] = []
-        for raw in pkg.raw_depends:
+        for raw in source_pkg.raw_depends:
             base = dep_base_name(raw)
             if base in remove or raw in remove:
                 continue
@@ -867,8 +883,10 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
     tmp_parent = Path(tempfile.mkdtemp(prefix=f"vimusl-{pkg.name}-"))
     stage = tmp_parent / "stage"
     stage.mkdir()
+    src_pkg = override_source_package(pkg, ov)
     try:
-        apk_path = pkg.index.cache / "apk" / pkg.index.branch / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
+        apk_path = (pkg.index.cache / "apk" / pkg.index.branch / src_pkg.repo / pkg.index.arch
+                    / f"{src_pkg.name}-{src_pkg.version}.apk")
         owners: dict[str, tuple[str, str]] = {}
         scripts = extract_apk(apk_path, stage, owners)
 
@@ -959,8 +977,8 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
             log(f"  {pkg.name}: preserving ownership for {len(owners)} path(s) in post-install")
         install = wrap_install_script(scripts, script_append)
 
-        epoch, pkgver, pkgrel = split_alpine_version(pkg.version)
-        arch = {"noarch": "any", "x86_64": "x86_64"}.get(pkg.fields.get("A", "x86_64"), pkg.fields.get("A", "x86_64"))
+        epoch, pkgver, pkgrel = split_alpine_version(override_package_version(pkg, ov))
+        arch = {"noarch": "any", "x86_64": "x86_64"}.get(src_pkg.fields.get("A", "x86_64"), src_pkg.fields.get("A", "x86_64"))
         deps = closure.deps.get(f"alpine:{pkg.name}", [])
 
         files: list[tuple[str, Path, int]] = []
@@ -996,7 +1014,7 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
         backup.sort()
 
         provides: list[str] = []
-        for token in pkg.raw_provides:
+        for token in src_pkg.raw_provides:
             if token.startswith(("so:", "cmd:", "pc:", "/")) or "=" in token:
                 key = token.split("=", 1)[0]
                 if token.startswith(("so:", "cmd:", "pc:", "/")):
@@ -1011,14 +1029,14 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
             f"pkgname = {pkg.name}",
             f"pkgbase = {pkg.name}",
             f"pkgver = {arch_version(epoch, pkgver, pkgrel)}",
-            f"pkgdesc = {sanitize_desc(pkg.fields.get('T', ''))}",
-            f"url = {pkg.fields.get('U', '')}",
+            f"pkgdesc = {sanitize_desc(src_pkg.fields.get('T', ''))}",
+            f"url = {src_pkg.fields.get('U', '')}",
             f"builddate = {mtime}",
             "packager = vimusl <https://github.com/realv1sta/vimusl>",
             f"size = {installed_size}",
             f"arch = {arch}",
         ]
-        for lic in pkg.fields.get("L", "").split():
+        for lic in src_pkg.fields.get("L", "").split():
             pkginfo_lines.append(f"license = {lic}")
         for d in deps:
             pkginfo_lines.append(f"depend = {d}")
@@ -1568,15 +1586,19 @@ def external_state_hash(entry: dict[str, Any], source_sha: str) -> str:
 # Orchestration
 # ---------------------------------------------------------------------------
 
-def download_apks(closure: Closure, cache: Path, jobs: int, offline: bool) -> dict[str, Path]:
+def download_apks(closure: Closure, cache: Path, jobs: int, offline: bool,
+                  extra_packages: list[ApkPackage] | None = None) -> dict[str, Path]:
     def one(pkg: ApkPackage) -> tuple[str, Path]:
         dest = cache / "apk" / pkg.index.branch / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
         fetch(pkg.url, dest, offline)
         return pkg.name, dest
 
+    packages: dict[str, ApkPackage] = {p.name: p for p in closure.selected.values()}
+    for pkg in extra_packages or []:
+        packages.setdefault(pkg.name, pkg)
     result: dict[str, Path] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
-        futs = {ex.submit(one, pkg): pkg for pkg in closure.selected.values()}
+        futs = {ex.submit(one, pkg): pkg for pkg in packages.values()}
         done = 0
         for fut in concurrent.futures.as_completed(futs):
             pkg = futs[fut]
@@ -1593,11 +1615,13 @@ def download_apks(closure: Closure, cache: Path, jobs: int, offline: bool) -> di
     return result
 
 
-def state_hash(pkg: ApkPackage, ov: dict[str, Any], deps: list[str]) -> str:
+def state_hash(pkg: ApkPackage, ov: dict[str, Any], deps: list[str],
+               source_version: str | None = None) -> str:
     h = hashlib.sha256()
     h.update(f"script-v{SCRIPT_VERSION}".encode())
     h.update(pkg.name.encode())
     h.update(pkg.version.encode())
+    h.update((source_version or "").encode())
     h.update(pkg.repo.encode())
     h.update(json.dumps(ov, sort_keys=True, default=str).encode())
     # Resolved dependency names are embedded in .PKGINFO, so alias and provider
@@ -1622,7 +1646,8 @@ def build_repo(args: argparse.Namespace) -> int:
     build_info_dir = project / "build"
     build_info_dir.mkdir(exist_ok=True)
     (build_info_dir / "closure.json").write_text(json.dumps({
-        "alpine": {n: {"version": p.version, "repo": p.repo} for n, p in closure.selected.items()},
+        "alpine": {n: {"version": override_package_version(p, config.get("overrides", {}).get(n, {})),
+                       "source_version": p.version, "repo": p.repo} for n, p in closure.selected.items()},
         "custom": {n: p.version for n, p in closure.custom.items()},
         "external": {n: {"version": e.get("version", ""), "source": e.get("source", "")}
                      for n, e in closure.external.items()},
@@ -1639,7 +1664,17 @@ def build_repo(args: argparse.Namespace) -> int:
         return 0
 
     t_start = time.time()
-    apks = download_apks(closure, cache, args.jobs, args.offline)
+    source_packages: list[ApkPackage] = []
+    for pname, ov in config.get("overrides", {}).items():
+        source_name = ov.get("source_package")
+        if not source_name:
+            continue
+        source_pkg = index.packages.get(str(source_name))
+        if source_pkg is None:
+            raise RuntimeError(f"overrides.{pname}: unknown source_package {source_name!r}")
+        if source_pkg.name not in closure.selected:
+            source_packages.append(source_pkg)
+    apks = download_apks(closure, cache, args.jobs, args.offline, source_packages)
     external_sources: dict[str, tuple[Path, dict[str, list[str]], str]] = {}
     for ename, entry in closure.external.items():
         src_path = fetch_external_source(ename, entry, cache, args.offline)
@@ -1672,24 +1707,26 @@ def build_repo(args: argparse.Namespace) -> int:
 
     def do_alpine(pkg: ApkPackage) -> tuple[str, str]:
         ov = config.get("overrides", {}).get(pkg.name, {})
-        epoch, pkgver, pkgrel = split_alpine_version(pkg.version)
-        arch = {"noarch": "any", "x86_64": "x86_64"}.get(pkg.fields.get("A", "x86_64"), pkg.fields.get("A", "x86_64"))
+        src_pkg = override_source_package(pkg, ov)
+        version = override_package_version(pkg, ov)
+        epoch, pkgver, pkgrel = split_alpine_version(version)
+        arch = {"noarch": "any", "x86_64": "x86_64"}.get(src_pkg.fields.get("A", "x86_64"), src_pkg.fields.get("A", "x86_64"))
         fname = pkg_filename(pkg.name, epoch, pkgver, pkgrel, arch)
-        mtime = int(pkg.fields.get("t", "") or default_mtime)
-        sh = state_hash(pkg, ov, closure.deps.get(f"alpine:{pkg.name}", []))
+        mtime = int(src_pkg.fields.get("t", "") or pkg.fields.get("t", "") or default_mtime)
+        sh = state_hash(pkg, ov, closure.deps.get(f"alpine:{pkg.name}", []), src_pkg.version)
         cached_pkg = pkg_cache / fname
         up_to_date = (
             cached_pkg.exists() and state.get(pkg.name, {}).get("hash") == sh
             and state.get(pkg.name, {}).get("file") == fname
             and state.get(pkg.name, {}).get("zstd") == args.zstd_level
-            and state.get(pkg.name, {}).get("version") == pkg.version
+            and state.get(pkg.name, {}).get("version") == version
             and state.get(pkg.name, {}).get("repo") == pkg.repo
         )
         if not up_to_date:
             build_alpine_package(pkg, closure, config, cached_pkg, mtime, args.zstd_level)
         with state_lock:
             new_state[pkg.name] = {"hash": sh, "file": fname, "zstd": args.zstd_level,
-                                   "version": pkg.version, "repo": pkg.repo}
+                                   "version": version, "repo": pkg.repo}
         return pkg.name, fname
 
     log(f"repackaging {len(closure.selected)} Alpine packages (zstd -{args.zstd_level})...")
