@@ -1,0 +1,10 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+[ -x /usr/bin/dbus-daemon ] || exit 1
+mkdir -p /run/dbus
+chown messagebus:messagebus /run/dbus 2>/dev/null || true
+chmod 755 /run/dbus 2>/dev/null || true
+rm -f /run/dbus/system_bus_socket /run/dbus/pid 2>/dev/null || true
+dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+exec /usr/bin/dbus-daemon --system --nofork --nopidfile --syslog-only

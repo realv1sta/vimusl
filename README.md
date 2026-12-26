@@ -24,9 +24,13 @@ Arch-like names, meta package closures and configuration:
 | --- | --- |
 | `base` | Meta package for the minimal musl userland, including `git`, `sudo`, `tzdata` and `kbd-bkeymaps` |
 | `base-devel` | Build toolchain meta package over Alpine `build-base` |
-| `linux` | Meta package installing the LTS kernel, headers, modules, initramfs tooling and firmware |
+| `linux` | Meta package installing the Alpine LTS kernel (`linux-lts`), headers, modules, initramfs tooling and firmware |
+| `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
+| `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers, repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
 | `vimusl-release` | `/etc/pacman.conf`, mirrorlist, release identity, motd and default OpenRC runlevel links |
+| `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` |
+| `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
 | `vimusl-bootloaders` | Bootloader closure: `grub`, `efibootmgr`, `os-prober` and `limine` |
 | `vimusl-desktop-base` | Common desktop runtime: udev, D-Bus, elogind, SDDM, NetworkManager, PipeWire, Xorg and desktop tools |
@@ -36,23 +40,24 @@ Arch-like names, meta package closures and configuration:
 | `xorg-xinit`, `xorg-xrandr` | Arch-compatible wrappers for Alpine `xinit` and `xrandr` |
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
 
-The resulting system uses an Alpine musl userland (BusyBox, OpenRC, Alpine
-`musl`, Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`.  There is
-no glibc and no second repository enabled in the target's `/etc/pacman.conf`.
+The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
+Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
+dinit or runit as the init system.  There is no glibc and no second repository
+enabled in the target's `/etc/pacman.conf`.
 
 Additional notes:
 
 - The repository is curated: it contains only the dependency closure needed
   for the minimal install and the Visnux KDE Plasma / Xfce desktop,
-  bootloader and GPU selections (currently 974 packages, about 1.5 GiB), not
-  all of Arch or Alpine.
+  bootloader, GPU and kernel selections (currently 994 packages, about
+  1.75 GiB), not all of Arch or Alpine.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - `base` does not install a bootloader; bootloader packages (`grub`,
   `grub-efi`, `grub-bios`, `limine`, `efibootmgr`, `os-prober`) are available
   through `vimusl-bootloaders` and the installer's bootloader selection.
-- The musl path is OpenRC-only.  systemd, runit and dinit are glibc/Artix
-  paths; rEFInd and proprietary NVIDIA drivers are not available in Alpine's
-  musl repositories.
+- The musl path supports OpenRC (default), dinit and runit.  systemd is
+  glibc-only; rEFInd and proprietary NVIDIA drivers are not available in
+  Alpine's musl repositories.
 
 ## Using with pacstrap
 
@@ -84,25 +89,92 @@ After installation, the target has:
 - `/bin/sh -> /bin/busybox` and `/usr/bin/bash -> /bin/bash`
 - `/bin/mount`, `/bin/umount`, `/bin/login`, `/bin/su`, `/bin/dmesg`,
   `/bin/hostname`, `/sbin/hwclock`, `/bin/lsblk` and the usual installer tools
-- `/boot/vmlinuz-lts` and a generated `/boot/initramfs-lts`
+- `/boot/vmlinuz-lts` and a generated `/boot/initramfs-lts` (or
+  `/boot/vmlinuz-arch` + `/boot/initramfs-arch`, or
+  `/boot/vmlinuz-vsx` + `/boot/initramfs-vsx` when an external kernel is
+  selected)
+- `/sbin/init -> /usr/lib/vimusl/init`, which dispatches to OpenRC, dinit or
+  runit according to `/etc/vimusl-init` (`openrc`, `dinit` or `runit`)
 - OpenRC enabled with `sysinit`, `boot` and `shutdown` services; `tty1`-`tty6`
   gettys from `/etc/inittab`.  The Visnux installer switches the target from
   BusyBox mdev to udev and enables `dbus`, `elogind`, `networkmanager`, `sddm`,
-  `power-profiles-daemon`, `alsa`, `cgroups` and `udev-postmount`.
+  `power-profiles-daemon`, `alsa`, `cgroups` and `udev-postmount`.  For dinit
+  and runit the installer enables the equivalent service definitions described
+  below.
 
 To use a local checkout of the repository instead of GitHub Releases, set
 `Server = file:///path/to/vimusl/repo/x86_64` in a copy of
 `tests/local-pacman.conf`.  The installer accepts `VISNUX_VIMUSL_SERVER` to
 override the repository URL.
 
+## Kernels and init systems
+
+`vimusl` ships three kernel choices, each with a matching headers package:
+
+| Selection | Packages | Modules directory | Boot files |
+| --- | --- | --- | --- |
+| Alpine LTS | `linux` (`linux-lts` + `linux-lts` headers) | `/lib/modules/7.3.11-0-lts` | `/boot/vmlinuz-lts`, `/boot/initramfs-lts` |
+| Arch Linux | `linux-arch` + `linux-arch-headers` | `/lib/modules/7.3.11-arch1-2` | `/boot/vmlinuz-arch`, `/boot/initramfs-arch` |
+| VSX | `vsx-kernel` + `vsx-kernel-headers` | `/lib/modules/7.3.8-vsx` | `/boot/vmlinuz-vsx`, `/boot/initramfs-vsx` |
+
+The Arch and VSX packages are repackaged from their original x86_64 packages:
+
+- The original `/usr/lib/modules/<kver>` tree is moved to
+  `/lib/modules/<kver>`, `kernel-suffix` is written (`-arch` or `-vsx`) and a
+  fresh `modules.dep`/module index is generated with `depmod`.
+- The kernel image is exposed as `/boot/vmlinuz-<suffix>`; the module tree
+  gets a `/lib/modules/<kver>/vmlinuz` symlink and the headers tree is moved
+  to `/lib/modules/<kver>/build` with `/usr/src/linux` pointing at it.
+- The headers' original glibc-built host tools are removed and replaced with
+  musl-built kernel tools from Alpine's `linux-lts-dev`; the headers package
+  depends on the musl development headers needed to build out-of-tree modules
+  against either kernel.
+- Both kernel packages carry the same `.INSTALL` post-install/upgrade trigger
+  as `linux-lts`, so `vimusl-mkinitfs-trigger` regenerates the appropriate
+  `/boot/initramfs-<suffix>`.
+
+Init selection is stored in `/etc/vimusl-init` and handled by `vimusl-init`:
+
+- `vimusl-init-openrc` (pulled in by `base` for the default minimal install)
+  depends on the OpenRC stack and sets the default `openrc` selection.
+- `vimusl-init-dinit` installs `/etc/dinit.d/{boot,core,desktop,...}` and
+  helper scripts under `/usr/lib/vimusl/dinit/`; the `boot` service starts the
+  core system (pseudo filesystems, udev, hostname, sysctl, localmount, keymap,
+  machine-id, cgroups, gettys) and the `desktop` target starts D-Bus, elogind,
+  NetworkManager, power-profiles-daemon, SDDM and ALSA.
+- `vimusl-init-runit` installs the `/etc/runit/{1,2,3}` stage scripts,
+  `/etc/runit/ctrlaltdel` and service directories under `/etc/runit/sv/`.
+  Services are enabled by symlinking them into `/etc/runit/runsvdir/default/`;
+  the Visnux installer does this automatically for services whose executables
+  are installed.
+
+Manual examples:
+
+```sh
+# minimal OpenRC install (default)
+pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware
+# Arch kernel with dinit
+pacstrap -C config/pacman.conf -G -M /mnt base linux-arch linux-arch-headers \
+  vimusl-init-dinit
+# VSX kernel with runit
+pacstrap -C config/pacman.conf -G -M /mnt base vsx-kernel vsx-kernel-headers \
+  vimusl-init-runit
+```
+
+For a manual dinit or runit install, write `dinit` or `runit` to
+`/etc/vimusl-init` if it was created as `openrc` by the default meta package;
+the Visnux installer writes the selected value directly.
+
 ## Initramfs
 
 The kernel package's `.INSTALL` scriptlet and a pacman hook both call
 `/usr/bin/vimusl-mkinitfs-trigger`, which runs Alpine `mkinitfs` for each
 installed `/lib/modules/*` tree and writes `/boot/initramfs-<suffix>` (for the
-LTS kernel: `/boot/initramfs-lts`).  Configuration lives in
-`/etc/mkinitfs/mkinitfs.conf` and its `features.d` files, not in Arch's
-`/etc/mkinitcpio.conf`.
+LTS kernel: `/boot/initramfs-lts`; for Arch: `/boot/initramfs-arch`; for VSX:
+`/boot/initramfs-vsx`).  Configuration lives in `/etc/mkinitfs/mkinitfs.conf`
+and its `features.d` files, not in Arch's `/etc/mkinitcpio.conf`.  The trigger
+reads `kernel-suffix` from each module tree, so all three kernels work with the
+same Alpine initramfs builder and root-mounting init script.
 
 An Arch-compatible shim is installed at `/usr/bin/mkinitcpio`:
 
@@ -120,7 +192,8 @@ built into the kernel.
 ## Building the repository
 
 Requirements on the build host: Python 3.11+, `bsdtar`, `zstd`, `repo-add`
-(`pacman` tools), `git` and network access to Alpine's mirrors.
+(`pacman` tools), `depmod` (kmod), `readelf` (binutils), `git` and network
+access to Alpine's mirrors and the Arch/VSX package URLs.
 
 ```sh
 python3 scripts/build_repo.py --jobs 8 --zstd-level 9
@@ -156,37 +229,43 @@ without downloading.
   Qt6 `kio-extras` entry.
 - Alpine `apk`-only upgrade notices and `busybox --install` removal hooks are
   removed.
+- `[external.*]` entries fetch, checksum and repackage `linux-arch`,
+  `linux-arch-headers`, `vsx-kernel` and `vsx-kernel-headers`: moving module
+  trees, generating `modules.dep`, writing `kernel-suffix`, installing
+  `/usr/lib/vimusl/init`-compatible system files and replacing glibc host
+  tools with musl-built tools from Alpine's `linux-lts-dev`.
 
 ## Verification
 
 The current build has been tested with:
 
 - Clean `pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware`
-  installations (178 packages) with no scriptlet/file-conflict errors and a
+  installations (185 packages) with no scriptlet/file-conflict errors and a
   generated `/boot/initramfs-lts`.
-- A clean musl Xfce `pacstrap` installation (598 packages) followed by the
-  installer's chroot setup script: user/group/password creation, `C.UTF-8`
-  locale config, hostname/hosts, timezone, release identity, skeleton files,
-  SDDM X11 config, OpenRC udev/system service runlevels and initramfs
-  regeneration all succeed.
-- A clean musl KDE Plasma `pacstrap` installation (907 packages) followed by
-  the installer's chroot setup script: Plasma packages and Wayland session
-  files verified, SDDM Wayland configuration in place and initramfs regenerated.
-- Chroot tests for GRUB and Limine bootloader finalization: Limine installs
-  `BOOTX64.EFI`/`limine.conf` with `/boot/vmlinuz-lts`, `/boot/initramfs-lts`
-  and optional Windows entry; GRUB's Alpine `10_linux` script discovers the LTS
-  kernel, generates entries referencing `vmlinuz-lts` and `initramfs-lts`, and
-  passes the finalization checks.
-- A QEMU/KVM boot of the installed Xfce musl target: the Alpine initramfs
-  mounts and remounts the root filesystem read-write, OpenRC starts all
-  configured sysinit/boot/default services (sysfs, devfs, udev,
-  udev-trigger, udev-settle, modules, hwclock, root, localmount, loadkmap,
-  sysctl, hostname, seedrng, bootmisc, syslog, loopback, klogd, machine-id,
-  dbus, networkmanager, alsa, cgroups, udev-postmount,
-  power-profiles-daemon, elogind, sddm), root login over serial works,
-  hostname and `/etc/os-release` are correct, writing to `/` and mounting a
-  tmpfs work, `pacman -Q` reports 598 packages, and `poweroff` shuts QEMU down
-  cleanly.
+- Clean musl Xfce `pacstrap` installations with:
+  - Arch kernel + dinit (606 packages), generating `/boot/vmlinuz-arch` and
+    `/boot/initramfs-arch`;
+  - VSX kernel + runit (605 packages), generating `/boot/vmlinuz-vsx` and
+    `/boot/initramfs-vsx`;
+  - Arch kernel + OpenRC minimal install (196 packages).
+- QEMU/KVM boots of all three kernels/inits above: Alpine initramfs mounts
+  and remounts root read-write; OpenRC, dinit and runit start their services;
+  serial root login works; root can write files; `dinitctl list` reports boot,
+  core, udevd, gettys, dbus, elogind, networkmanager, power-profiles-daemon,
+  sddm and alsa started (Xorg/SDDM greeter started on the full Arch+dinit
+  target); `/etc/vimusl-init` selects the intended init; `poweroff` shuts QEMU
+  down cleanly.
+- Out-of-tree module builds against both `/lib/modules/7.3.11-arch1-2/build`
+  and `/lib/modules/7.3.8-vsx/build` using the target's musl GCC, including
+  objtool/BTF processing, produce valid `.ko` files.
+- Installer musl finalization logic checks the selected kernel/headers/init
+  package set, matches `kernel-suffix` to the selected image, regenerates
+  initramfs with `mkinitcpio -P`, and verifies the modules and root filesystem
+  driver in the generated archive.
+- Earlier verification of the installer's chroot setup (users/passwords,
+  locale/hostname/timezone/release identity, SDDM config), GRUB/Limine
+  placeholders for LTS, and full Xfce OpenRC boot remains applicable; the
+  OpenRC path is preserved with `/sbin/init` dispatching back to BusyBox init.
 
 ## Publishing release assets
 
@@ -214,3 +293,9 @@ Remove any stale assets from the release that are no longer present in
 - The musl path uses Alpine `mkinitfs`; its default features cover ext4, SATA,
   NVMe, virtio, USB, MMC and RAID.  Other root filesystems require adapting
   `/etc/mkinitfs/mkinitfs.conf` in the target.
+- systemd is not available on the musl path.  The default `base` meta package
+  still installs the OpenRC stack; selecting dinit or runit adds the matching
+  init integration package and switches `/etc/vimusl-init`.
+- External kernel headers are repackaged from Arch/VSX packages; their
+  glibc-built host tools are replaced with Alpine's musl-built tools.  Building
+  out-of-tree modules also requires `base-devel` (GCC/make) in the target.

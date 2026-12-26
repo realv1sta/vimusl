@@ -1,0 +1,9 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+if [ -s /etc/hostname ]; then
+    read -r h < /etc/hostname
+    [ -n "$h" ] && hostname "$h" 2>/dev/null || true
+fi
+exit 0

@@ -1,0 +1,3 @@
+type = scripted
+command = /usr/lib/vimusl/dinit/pseudofs
+restart = false

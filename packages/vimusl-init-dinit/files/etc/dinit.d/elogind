@@ -1,0 +1,6 @@
+type = process
+command = /usr/lib/vimusl/dinit/elogind
+depends-on = dbus
+depends-on = cgroups
+restart = true
+smooth-recovery = true

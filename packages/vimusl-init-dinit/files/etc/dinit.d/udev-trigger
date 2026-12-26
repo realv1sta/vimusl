@@ -1,0 +1,4 @@
+type = scripted
+command = /usr/lib/vimusl/dinit/udev-trigger
+depends-on = udevd
+restart = false

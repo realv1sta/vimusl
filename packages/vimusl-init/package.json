@@ -1,0 +1,23 @@
+{
+  "name": "vimusl-init",
+  "version": "1-1",
+  "desc": "Init dispatcher for vimusl (/sbin/init, reboot, poweroff, halt, shutdown) supporting OpenRC, dinit and runit",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "busybox"
+  ],
+  "provides": [
+    "vimusl-init-dispatcher"
+  ],
+  "symlinks": {
+    "sbin/init": "/usr/lib/vimusl/init",
+    "sbin/reboot": "/usr/lib/vimusl/init",
+    "sbin/poweroff": "/usr/lib/vimusl/init",
+    "sbin/halt": "/usr/lib/vimusl/init",
+    "sbin/shutdown": "/usr/lib/vimusl/init"
+  }
+}

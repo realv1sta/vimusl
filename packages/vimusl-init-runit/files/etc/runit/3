@@ -1,0 +1,19 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+for svc in /etc/runit/runsvdir/current/* /etc/runit/runsvdir/default/*; do
+    [ -d "$svc" ] || continue
+    sv force-stop "$svc" >/dev/null 2>&1 || true
+done
+sleep 1
+for svc in /etc/runit/runsvdir/current/* /etc/runit/runsvdir/default/*; do
+    [ -d "$svc" ] || continue
+    sv exit "$svc" >/dev/null 2>&1 || true
+done
+sync
+if [ -x /etc/runit/reboot ]; then
+    exec /bin/busybox reboot -f
+else
+    exec /bin/busybox poweroff -f
+fi

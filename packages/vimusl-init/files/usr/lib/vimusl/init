@@ -1,0 +1,78 @@
+#!/bin/sh
+# vimusl init/reboot/poweroff dispatcher.
+# The selected init is stored in /etc/vimusl-init (openrc, dinit or runit).
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+init_name=openrc
+if [ -r /etc/vimusl-init ]; then
+    read -r init_name _ < /etc/vimusl-init || true
+fi
+case "$init_name" in
+    openrc|dinit|runit) ;;
+    *) init_name=openrc ;;
+esac
+
+cmd=${0##*/}
+
+case "$cmd" in
+    init)
+        case "$init_name" in
+            dinit)
+                # dinit creates /run/dinitctl before its services run, so the
+                # root filesystem must be writable first.  /run is not a fresh
+                # tmpfs on every boot; clear stale runtime sockets too.
+                mount -o remount,rw / 2>/dev/null || /bin/busybox mount -o remount,rw / 2>/dev/null || true
+                mkdir -p /run 2>/dev/null || true
+                rm -f /run/dinitctl /run/dbus/system_bus_socket 2>/dev/null || true
+                exec /usr/bin/dinit "$@"
+                ;;
+            runit)
+                exec /usr/sbin/runit-init "$@"
+                ;;
+            *)
+                exec /bin/busybox init "$@"
+                ;;
+        esac
+        ;;
+    reboot|poweroff|halt|shutdown)
+        if [ "$init_name" = "openrc" ] && [ "$cmd" = "shutdown" ]; then
+            exec /bin/busybox shutdown "$@"
+        fi
+        req=$cmd
+        if [ "$cmd" = "shutdown" ]; then
+            req=poweroff
+            for arg in "$@"; do
+                case "$arg" in
+                    -r|-R|--reboot) req=reboot ;;
+                    -h|-H|-P|--poweroff|--halt) req=poweroff ;;
+                esac
+            done
+        fi
+        case "$init_name" in
+            dinit)
+                case "$req" in
+                    reboot) exec /usr/sbin/dinit-reboot ;;
+                    halt) exec /usr/sbin/dinit-halt ;;
+                    *) exec /usr/sbin/dinit-poweroff ;;
+                esac
+                ;;
+            runit)
+                case "$req" in
+                    reboot) exec /usr/sbin/runit-init 6 ;;
+                    *) exec /usr/sbin/runit-init 0 ;;
+                esac
+                ;;
+            *)
+                case "$req" in
+                    reboot) exec /bin/busybox reboot "$@" ;;
+                    halt) exec /bin/busybox halt "$@" ;;
+                    *) exec /bin/busybox poweroff "$@" ;;
+                esac
+                ;;
+        esac
+        ;;
+    *)
+        exec /bin/busybox "$cmd" "$@"
+        ;;
+esac

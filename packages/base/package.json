@@ -17,6 +17,8 @@
     "busybox-mdev-openrc",
     "mdev-conf",
     "openrc",
+    "vimusl-init",
+    "vimusl-init-openrc",
     "bash",
     "coreutils",
     "file",

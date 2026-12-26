@@ -1,0 +1,5 @@
+type = process
+command = /usr/lib/vimusl/dinit/power-profiles-daemon
+depends-on = dbus
+restart = true
+smooth-recovery = true

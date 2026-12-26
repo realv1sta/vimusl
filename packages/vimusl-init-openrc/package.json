@@ -1,0 +1,17 @@
+{
+  "name": "vimusl-init-openrc",
+  "version": "1-1",
+  "desc": "OpenRC init integration for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-init",
+    "openrc",
+    "busybox-openrc",
+    "busybox-mdev-openrc",
+    "mdev-conf"
+  ]
+}

@@ -92,12 +92,8 @@ add_depends = ["bash", "alpine-baselayout-data"]
 "bin/ash" = "/bin/busybox"
 "bin/hostname" = "/bin/busybox"
 "bin/dumpkmap" = "/bin/busybox"
-"sbin/init" = "/bin/busybox"
 "sbin/loadkmap" = "/bin/busybox"
 "sbin/getty" = "/bin/busybox"
-"sbin/reboot" = "/bin/busybox"
-"sbin/poweroff" = "/bin/busybox"
-"sbin/halt" = "/bin/busybox"
 "sbin/mdev" = "/bin/busybox"
 "sbin/syslogd" = "/bin/busybox"
 "sbin/klogd" = "/bin/busybox"
@@ -233,3 +229,138 @@ exclude_paths = ["etc/motd"]
 # Arch pacman/libalpm runs scriptlets with /usr/bin/bash; Alpine installs the
 # bash binary at /bin/bash.
 "usr/bin/bash" = "/bin/bash"
+
+
+# ---------------------------------------------------------------------------
+# External kernel packages repackaged for musl
+# ---------------------------------------------------------------------------
+#
+# The Arch Linux and VSX kernels are distributed as Arch packages for glibc.
+# vimusl unpacks them, moves the module tree to /lib/modules (where Alpine
+# mkinitfs, depmod and the installer look), adds an Alpine-style kernel-suffix
+# and /boot/vmlinuz-<suffix>, generates modules.dep, and adds the same pacman
+# scriptlet trigger used by the Alpine linux-lts package.  The split headers
+# packages are moved alongside the kernel and their glibc-built host tools are
+# removed so the kernel build system rebuilds them with the target musl
+# toolchain when external modules are built.
+
+[external.linux-arch]
+source = "https://archive.archlinux.org/packages/l/linux/linux-7.3.11.arch1-2-x86_64.pkg.tar.zst"
+sha256 = "a26197d0d41e819ac89554e80f9383137c5e7e8441145ac5bd81e28d14beec82"
+filename = "linux-7.3.11.arch1-2-x86_64.pkg.tar.zst"
+version = "7.3.11.arch1-2"
+desc = "The Linux kernel and modules (Arch Linux kernel repackaged for vimusl/musl)"
+url = "https://github.com/archlinux/linux"
+license = ["GPL-2.0-only"]
+depends = ["coreutils", "kmod", "vimusl-initramfs", "linux-firmware"]
+optdepends = ["linux-arch-headers: headers and scripts for building modules", "linux-firmware: firmware images needed for some devices"]
+move_paths = { "usr/lib/modules/7.3.11-arch1-2" = "lib/modules/7.3.11-arch1-2" }
+copy_paths = { "lib/modules/7.3.11-arch1-2/vmlinuz" = "boot/vmlinuz-arch" }
+remove_paths = ["lib/modules/7.3.11-arch1-2/vmlinuz"]
+write_files = { "lib/modules/7.3.11-arch1-2/kernel-suffix" = "-arch\n", "lib/modules/7.3.11-arch1-2/pkgbase" = "linux-arch\n" }
+symlinks = { "lib/modules/7.3.11-arch1-2/vmlinuz" = "/boot/vmlinuz-arch" }
+run_depmod = "7.3.11-arch1-2"
+
+[external.linux-arch.script_append]
+post_install = """
+if [ -x /usr/bin/vimusl-mkinitfs-trigger ]; then
+    /usr/bin/vimusl-mkinitfs-trigger
+fi
+"""
+post_upgrade = """
+if [ -x /usr/bin/vimusl-mkinitfs-trigger ]; then
+    /usr/bin/vimusl-mkinitfs-trigger
+fi
+"""
+
+[external.linux-arch-headers]
+source = "https://archive.archlinux.org/packages/l/linux/linux-headers-7.3.11.arch1-2-x86_64.pkg.tar.zst"
+sha256 = "2cdd6fd236e8a7a7083e226ef45231132e24120c369b6c418c13a4ec989f92f1"
+filename = "linux-headers-7.3.11.arch1-2-x86_64.pkg.tar.zst"
+version = "7.3.11.arch1-2"
+desc = "Headers and scripts for building modules for the Linux kernel (Arch Linux, repackaged for vimusl/musl)"
+url = "https://github.com/archlinux/linux"
+license = ["GPL-2.0-only"]
+depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "xxhash-dev", "zlib-dev", "zstd"]
+move_paths = { "usr/lib/modules/7.3.11-arch1-2/build" = "lib/modules/7.3.11-arch1-2/build" }
+remove_paths = ["usr/src/linux"]
+symlinks = { "usr/src/linux" = "../../lib/modules/7.3.11-arch1-2/build" }
+strip_glibc_tools = true
+musl_tools_to = "lib/modules/7.3.11-arch1-2/build"
+musl_tools_source = "https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/linux-lts-dev-7.3.11-r0.apk"
+musl_tools_sha256 = "39cef2473e8426ac690ed755e8af4939a4ac8bedcb1081e3369f86293320c96e"
+musl_tools_filename = "linux-lts-dev-7.3.11-r0.apk"
+musl_tools_from = "usr/src/linux-headers-7.3.11-0-lts"
+musl_tools = [
+    "scripts/basic/fixdep",
+    "scripts/mod/modpost",
+    "scripts/kallsyms",
+    "scripts/sorttable",
+    "scripts/asn1_compiler",
+    "scripts/sign-file",
+    "scripts/mod/mk_elfconfig",
+    "scripts/kconfig/conf",
+    "scripts/tracepoint-update",
+    "tools/objtool/objtool",
+    "tools/bpf/resolve_btfids/resolve_btfids",
+]
+
+[external.vsx-kernel]
+source = "https://raw.githubusercontent.com/realv1sta/visnux-testing/main/vsx-kernel-7.3.8-1-x86_64.pkg.tar.zst"
+sha256 = "5826d3b7b3a4c14f0ebf155cd26eca0d1ff444e06507a1084f35ec5f5bcc6551"
+filename = "vsx-kernel-7.3.8-1-x86_64.pkg.tar.zst"
+version = "7.3.8-1"
+desc = "VSX Linux kernel, optimized for a small but complete desktop and rescue system (repackaged for vimusl/musl)"
+url = "https://github.com/homu-sys/vsx-kernel"
+license = ["GPL-2.0-only"]
+depends = ["coreutils", "kmod", "linux-firmware", "vimusl-initramfs"]
+optdepends = ["vsx-kernel-headers: headers and scripts for building modules", "linux-firmware-marvell: firmware for Marvell devices"]
+exclude_paths = ["etc/mkinitcpio.d/vsx-kernel.preset", "boot/vmlinuz-7.3.8-vsx"]
+move_paths = { "usr/lib/modules/7.3.8-vsx" = "lib/modules/7.3.8-vsx" }
+write_files = { "lib/modules/7.3.8-vsx/kernel-suffix" = "-vsx\n", "lib/modules/7.3.8-vsx/pkgbase" = "vsx-kernel\n" }
+symlinks = { "lib/modules/7.3.8-vsx/vmlinuz" = "/boot/vmlinuz-vsx" }
+run_depmod = "7.3.8-vsx"
+
+[external.vsx-kernel.script_append]
+post_install = """
+if [ -x /usr/bin/vimusl-mkinitfs-trigger ]; then
+    /usr/bin/vimusl-mkinitfs-trigger
+fi
+"""
+post_upgrade = """
+if [ -x /usr/bin/vimusl-mkinitfs-trigger ]; then
+    /usr/bin/vimusl-mkinitfs-trigger
+fi
+"""
+
+[external.vsx-kernel-headers]
+source = "https://raw.githubusercontent.com/realv1sta/visnux-testing/main/vsx-kernel-headers-7.3.8-1-x86_64.pkg.tar.zst"
+sha256 = "696ea0a4a9da01629252ce79d7171a1485d288fd038647d0872f48ff486e842e"
+filename = "vsx-kernel-headers-7.3.8-1-x86_64.pkg.tar.zst"
+version = "7.3.8-1"
+desc = "Header files and scripts for building modules for vsx-kernel (repackaged for vimusl/musl)"
+url = "https://github.com/homu-sys/vsx-kernel"
+license = ["GPL-2.0-only"]
+depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "xxhash-dev", "zlib-dev", "zstd"]
+move_paths = { "usr/lib/modules/7.3.8-vsx/build" = "lib/modules/7.3.8-vsx/build" }
+symlinks = { "usr/src/linux" = "../../lib/modules/7.3.8-vsx/build" }
+strip_glibc_tools = true
+musl_tools_to = "lib/modules/7.3.8-vsx/build"
+musl_tools_source = "https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/linux-lts-dev-7.3.11-r0.apk"
+musl_tools_sha256 = "39cef2473e8426ac690ed755e8af4939a4ac8bedcb1081e3369f86293320c96e"
+musl_tools_filename = "linux-lts-dev-7.3.11-r0.apk"
+musl_tools_from = "usr/src/linux-headers-7.3.11-0-lts"
+musl_tools = [
+    "scripts/basic/fixdep",
+    "scripts/mod/modpost",
+    "scripts/kallsyms",
+    "scripts/sorttable",
+    "scripts/asn1_compiler",
+    "scripts/sign-file",
+    "scripts/mod/mk_elfconfig",
+    "scripts/kconfig/conf",
+    "scripts/tracepoint-update",
+    "tools/objtool/objtool",
+    "tools/bpf/resolve_btfids/resolve_btfids",
+]
+

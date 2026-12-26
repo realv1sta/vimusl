@@ -1,0 +1,10 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+if [ -x /sbin/mkmntdirs ]; then
+    /sbin/mkmntdirs 2>/dev/null || true
+fi
+mount -at "noproc,nodevpts,nosysfs,nodevtmpfs,notmpfs" -O no_netdev >/dev/null 2>&1 || \
+    mount -at "noproc,nodevpts,nosysfs,nodevtmpfs,notmpfs" >/dev/null 2>&1 || true
+exit 0

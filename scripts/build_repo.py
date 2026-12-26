@@ -32,6 +32,7 @@ from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import unquote, urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CACHE = PROJECT_ROOT / ".cache"
@@ -253,9 +254,10 @@ class ResolvedDep:
 class Closure:
     custom: dict[str, CustomPackage]
     selected: dict[str, ApkPackage]
-    deps: dict[str, list[str]]  # key: "alpine:<name>" or "custom:<name>"
+    deps: dict[str, list[str]]  # key: "alpine:<name>", "custom:<name>" or "external:<name>"
     resolutions: list[dict[str, Any]]
     ambiguous: list[dict[str, Any]]
+    external: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def dep_base_name(token: str) -> str:
@@ -280,6 +282,7 @@ class Resolver:
         self.alpine_aliases: dict[str, str] = dict(config.get("alpine_aliases", {}))
         self.provider_preferences: dict[str, str] = dict(config.get("provider_preferences", {}))
         self.overrides: dict[str, dict[str, Any]] = dict(config.get("overrides", {}))
+        self.external_names: set[str] = set(config.get("external", {}).keys())
         self.custom_providers: dict[str, list[str]] = defaultdict(list)
         for cname, cpkg in custom.items():
             for prov in cpkg.provides:
@@ -304,6 +307,8 @@ class Resolver:
         # Install-if and conflict entries are never dependencies.
         if key in self.custom:
             return ResolvedDep("custom", key, raw_token)
+        if key in self.external_names:
+            return ResolvedDep("external", key, raw_token)
         if key in self.virtuals:
             return ResolvedDep("custom", self.virtuals[key], raw_token)
         # Prefer a custom package that provides this name/virtual.
@@ -366,6 +371,7 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
     resolver = Resolver(index, custom, config)
     selected: dict[str, ApkPackage] = {}
     deps: dict[str, list[str]] = {}
+    external: dict[str, dict[str, Any]] = dict(config.get("external", {}))
     queue: deque[ApkPackage] = deque()
 
     def add_resolved(res: ResolvedDep, requester: str) -> None:
@@ -389,12 +395,27 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
             resolver.resolutions.append({"requester": f"custom:{cname}", "raw": raw, "resolved": f"{res.kind}:{res.name}"})
         deps[f"custom:{cname}"] = sorted(dict.fromkeys(resolved_deps))
 
+    # External packages (Arch / VSX kernels and headers) are also always
+    # included; resolve their dependencies into the same closure.
+    for ename, epkg in external.items():
+        resolved_deps = []
+        for raw in epkg.get("depends", []):
+            res = resolver.resolve(raw, f"external:{ename}")
+            if res is None:
+                continue
+            if res.kind == "external" and res.name == ename:
+                raise RuntimeError(f"external package {ename} depends on itself")
+            resolved_deps.append(res.name)
+            add_resolved(res, f"external:{ename}")
+            resolver.resolutions.append({"requester": f"external:{ename}", "raw": raw, "resolved": f"{res.kind}:{res.name}"})
+        deps[f"external:{ename}"] = sorted(dict.fromkeys(resolved_deps))
+
     while queue:
         pkg = queue.popleft()
         d = resolver.overridden_depends(pkg)
         deps[f"alpine:{pkg.name}"] = d
         for name in d:
-            if name in custom:
+            if name in custom or name in external:
                 continue
             if name not in selected:
                 if name not in index.packages:
@@ -402,26 +423,36 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
                 selected[name] = index.packages[name]
                 queue.append(selected[name])
 
-    # Validate custom dependencies are either custom or selected Alpine.
-    for cname, cpkg in custom.items():
-        for name in deps[f"custom:{cname}"]:
-            if name not in custom and name not in selected:
-                raise RuntimeError(f"custom:{cname}: dependency {name} missing from closure")
+    def known(name: str) -> bool:
+        return name in custom or name in selected or name in external
 
-    # Validate all Alpine deps exist in selected/custom.
+    # Validate custom and external dependencies are custom, external or selected Alpine.
+    for cname in custom:
+        for name in deps[f"custom:{cname}"]:
+            if not known(name):
+                raise RuntimeError(f"custom:{cname}: dependency {name} missing from closure")
+    for ename in external:
+        for name in deps[f"external:{ename}"]:
+            if not known(name):
+                raise RuntimeError(f"external:{ename}: dependency {name} missing from closure")
+
+    # Validate all Alpine deps exist in selected/custom/external.
     for key, dlist in deps.items():
         if not key.startswith("alpine:"):
             continue
         for name in dlist:
-            if name not in custom and name not in selected:
+            if not known(name):
                 raise RuntimeError(f"{key}: dependency {name} missing from closure")
 
-    # Keep only resolution log entries for selected packages/custom packages.
-    resolutions = [r for r in resolver.resolutions if r["requester"].split(":", 1)[1] in selected or r["requester"].startswith("custom:")]
-    ambiguous = [a for a in resolver.ambiguous if a["requester"].split(":", 1)[1] in selected or a["requester"].startswith("custom:")]
+    # Keep only resolution log entries for selected, custom or external packages.
+    def included(requester: str) -> bool:
+        kind, name = requester.split(":", 1)
+        return (kind in ("custom", "external") or name in selected)
+    resolutions = [r for r in resolver.resolutions if included(r["requester"])]
+    ambiguous = [a for a in resolver.ambiguous if included(a["requester"])]
     ambiguous.sort(key=lambda a: (a["requester"], a["dep"]))
     return Closure(custom=custom, selected=dict(sorted(selected.items())), deps=deps,
-                   resolutions=resolutions, ambiguous=ambiguous)
+                   resolutions=resolutions, ambiguous=ambiguous, external=external)
 
 
 # ---------------------------------------------------------------------------
@@ -975,6 +1006,389 @@ def build_custom_package(pkg: CustomPackage, out_path: Path, mtime: int, zstd_le
 
 
 # ---------------------------------------------------------------------------
+# External packages (Arch Linux kernel, VSX kernel and their headers)
+# ---------------------------------------------------------------------------
+
+def parse_pkginfo(text: str) -> dict[str, list[str]]:
+    """Parse a pacman .PKGINFO file into a multi-value field map."""
+    fields: dict[str, list[str]] = defaultdict(list)
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        fields[key.strip()].append(value.strip())
+    return fields
+
+
+def first_field(fields: dict[str, list[str]], key: str, default: str = "") -> str:
+    values = fields.get(key)
+    return values[0] if values else default
+
+
+def read_pkginfo_from_archive(path: Path) -> dict[str, list[str]]:
+    proc = subprocess.run(["bsdtar", "-xOf", str(path), ".PKGINFO"],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if proc.returncode != 0:
+        raise RuntimeError(f"cannot read .PKGINFO from {path}: {proc.stderr.decode(errors='replace')}")
+    return parse_pkginfo(proc.stdout.decode("utf-8", errors="replace"))
+
+
+def external_cache_filename(entry: dict[str, Any]) -> str:
+    if entry.get("filename"):
+        return str(entry["filename"])
+    parsed = urlparse(str(entry.get("source", "")))
+    name = PurePosixPath(unquote(parsed.path)).name
+    if not name:
+        raise RuntimeError(f"cannot derive cache filename for external source {entry.get('source')!r}")
+    return name
+
+
+def fetch_external_source(name: str, entry: dict[str, Any], cache: Path, offline: bool) -> Path:
+    """Download/verify an external package archive into the cache."""
+    dest = cache / "external" / external_cache_filename(entry)
+    expected = str(entry.get("sha256", "")).lower()
+    source = str(entry.get("source", ""))
+    if source.startswith(("http://", "https://")):
+        if not dest.exists() or dest.stat().st_size == 0:
+            fetch(source, dest, offline)
+    else:
+        src = Path(source)
+        if not src.is_absolute():
+            src = PROJECT_ROOT / src
+        if not src.exists():
+            raise RuntimeError(f"external source for {name} does not exist: {src}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists() or sha256_file(dest) != sha256_file(src):
+            shutil.copy2(src, dest)
+    actual = sha256_file(dest)
+    if expected and actual != expected:
+        raise RuntimeError(f"sha256 mismatch for external package {name} ({dest}): expected {expected}, got {actual}")
+    return dest
+
+
+def extract_arch_package(src: Path, stage: Path) -> dict[str, list[str]]:
+    stage.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(["bsdtar", "-xf", str(src), "-C", str(stage), "--no-same-owner"],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if proc.returncode != 0:
+        raise RuntimeError(f"bsdtar failed extracting {src}: {proc.stderr.decode(errors='replace')}")
+    pkginfo_path = stage / ".PKGINFO"
+    meta = parse_pkginfo(pkginfo_path.read_text(encoding="utf-8", errors="replace"))
+    # Drop Arch package metadata; vimusl writes its own .PKGINFO/.MTREE/.INSTALL.
+    for entry in list(stage.iterdir()):
+        if entry.name.startswith("."):
+            if entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
+    return meta
+
+
+def remove_stage_path(stage: Path, rel: str) -> None:
+    p = stage / safe_relpath(rel)
+    if p.is_symlink() or p.is_file():
+        p.unlink()
+    elif p.is_dir():
+        shutil.rmtree(p)
+
+
+def remove_stage_pattern(stage: Path, pattern: str) -> None:
+    matches = [m for m in stage.glob(pattern) if m.exists() or m.is_symlink()]
+    matches.sort(key=lambda m: len(m.parts), reverse=True)
+    for p in matches:
+        if p.is_symlink() or p.is_file():
+            p.unlink()
+        elif p.is_dir():
+            shutil.rmtree(p)
+
+
+def remove_empty_dirs(stage: Path) -> None:
+    for root, _dirs, _files in os.walk(stage, topdown=False):
+        rootp = Path(root)
+        if rootp == stage or rootp.is_symlink():
+            continue
+        try:
+            if not any(rootp.iterdir()):
+                rootp.rmdir()
+        except OSError:
+            pass
+
+
+def install_musl_kernel_tools(stage: Path, name: str, entry: dict[str, Any], cache: Path,
+                               offline: bool) -> None:
+    """Replace removed glibc header tools with musl-built kernel tools.
+
+    Alpine's linux-lts-dev package ships the host tools built against musl.
+    The tools are configuration/version tolerant enough for both the Arch
+    7.3.11 kernel and VSX 7.3.8; the rest of the headers tree (including the
+    C sources) stays from the matching kernel package.
+    """
+    source = entry.get("musl_tools_source")
+    if not source:
+        return
+    tools_entry = {
+        "source": str(source),
+        "sha256": str(entry.get("musl_tools_sha256", "")),
+        "filename": str(entry.get("musl_tools_filename") or "musl-kernel-tools.apk"),
+    }
+    archive = fetch_external_source(name, tools_entry, cache, offline)
+    src_prefix = str(entry.get("musl_tools_from", "")).strip("/")
+    dst_prefix = str(entry.get("musl_tools_to", "")).strip("/")
+    if not src_prefix or not dst_prefix:
+        raise RuntimeError(f"{name}: musl_tools_from and musl_tools_to are required")
+    copied = 0
+    for rel in entry.get("musl_tools", []):
+        rel = str(rel).lstrip("/")
+        src_member = f"{src_prefix}/{rel}"
+        proc = subprocess.run(["bsdtar", "-xOf", str(archive), src_member],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if proc.returncode != 0:
+            raise RuntimeError(f"{name}: missing {src_member} in {archive}")
+        dest = stage / safe_relpath(f"{dst_prefix}/{rel}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists() or dest.is_symlink():
+            dest.unlink()
+        dest.write_bytes(proc.stdout)
+        os.chmod(dest, 0o755)
+        copied += 1
+    log(f"  {name}: installed {copied} musl-built kernel tool(s) from {archive.name}")
+
+
+def strip_glibc_tools(stage: Path, pkgname: str) -> None:
+    """Remove glibc userland ELF tools from kernel headers.
+
+    Header packages ship prebuilt host tools (fixdep, modpost, objtool, ...).
+    Arch builds these against glibc, so they cannot run on a musl target.  The
+    corresponding .c sources remain in the headers tree; the kernel build
+    system rebuilds them with the target compiler when modules are built.
+    """
+    readelf = shutil.which("readelf")
+    if readelf is None:
+        raise RuntimeError("readelf not found (install binutils) to inspect external headers")
+    removed: list[str] = []
+    for root, _dirs, files in os.walk(stage):
+        for fname in files:
+            p = Path(root) / fname
+            if p.is_symlink() or not p.is_file():
+                continue
+            try:
+                with open(p, "rb") as fh:
+                    if fh.read(4) != b"\x7fELF":
+                        continue
+            except OSError:
+                continue
+            interp = subprocess.run([readelf, "-lW", str(p)], stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL).stdout
+            remove = b"Requesting program interpreter" in interp
+            if not remove:
+                dyn = subprocess.run([readelf, "-dW", str(p)], stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL).stdout
+                remove = b"Shared library: [libc.so.6]" in dyn
+            if remove:
+                p.unlink()
+                removed.append(str(p.relative_to(stage)))
+    if removed:
+        log(f"  {pkgname}: removed {len(removed)} glibc-built ELF tool(s)")
+    remove_empty_dirs(stage)
+
+
+def collect_stage_files(stage: Path) -> tuple[list[tuple[str, Path, int]], list[tuple[str, str]],
+                                             list[tuple[str, int]], list[str], int]:
+    files: list[tuple[str, Path, int]] = []
+    symlinks: list[tuple[str, str]] = []
+    dirs: list[tuple[str, int]] = []
+    backup: list[str] = []
+    installed_size = 0
+    for root, dirnames, filenames in os.walk(stage):
+        dirnames.sort()
+        filenames.sort()
+        rootp = Path(root)
+        relroot = rootp.relative_to(stage)
+        for d in dirnames:
+            p = rootp / d
+            rel = (relroot / d).as_posix()
+            if p.is_symlink():
+                symlinks.append((rel, os.readlink(p)))
+            else:
+                dirs.append((rel, p.stat().st_mode & 0o7777))
+        for f in filenames:
+            p = rootp / f
+            rel = (relroot / f).as_posix()
+            if p.is_symlink():
+                symlinks.append((rel, os.readlink(p)))
+            elif p.is_file():
+                st = p.stat()
+                files.append((rel, p, st.st_mode & 0o7777))
+                installed_size += st.st_size
+                if rel.startswith("etc/"):
+                    backup.append(rel)
+            else:
+                warn(f"skipping non-regular file {rel}")
+    return files, symlinks, dirs, sorted(backup), installed_size
+
+
+def write_stage_package(stage: Path, out_path: Path, pkginfo: str, install: str | None,
+                        mtime: int, zstd_level: int, files: list[tuple[str, Path, int]],
+                        symlinks: list[tuple[str, str]], dirs: list[tuple[str, int]]) -> None:
+    mtree = make_mtree(stage, mtime)
+    raw = tempfile.NamedTemporaryFile(prefix="vimusl-ext-", suffix=".tar", delete=False)
+    raw_path = Path(raw.name)
+    raw.close()
+    try:
+        with tarfile.open(raw_path, "w", format=tarfile.PAX_FORMAT) as tf:
+            add_bytes(tf, ".PKGINFO", pkginfo.encode(), 0o644, mtime)
+            if mtree is not None:
+                add_bytes(tf, ".MTREE", mtree, 0o644, mtime)
+            if install is not None:
+                add_bytes(tf, ".INSTALL", install.encode(), 0o755, mtime)
+            for rel, mode in dirs:
+                add_dir(tf, rel, mode, mtime)
+            for rel, p, mode in files:
+                with open(p, "rb") as fh:
+                    tf.addfile(tarinfo(rel, mode=mode, size=p.stat().st_size, mtime=mtime), fh)
+            for rel, target in sorted(symlinks):
+                add_symlink(tf, rel, target, mtime)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(compress_zstd(raw_path.read_bytes(), zstd_level))
+    finally:
+        raw_path.unlink(missing_ok=True)
+
+
+def build_external_package(name: str, entry: dict[str, Any], source_path: Path,
+                           source_meta: dict[str, list[str]], out_path: Path,
+                           mtime: int, zstd_level: int, cache: Path, offline: bool) -> None:
+    tmp_parent = Path(tempfile.mkdtemp(prefix=f"vimusl-ext-{name}-"))
+    stage = tmp_parent / "stage"
+    try:
+        extract_arch_package(source_path, stage)
+
+        for pattern in entry.get("exclude_paths", []):
+            remove_stage_pattern(stage, str(pattern))
+
+        for src_rel, dst_rel in entry.get("move_paths", {}).items():
+            sp = stage / safe_relpath(str(src_rel))
+            dp = stage / safe_relpath(str(dst_rel))
+            if not (sp.exists() or sp.is_symlink()):
+                raise RuntimeError(f"{name}: cannot move missing path {src_rel}")
+            dp.parent.mkdir(parents=True, exist_ok=True)
+            if dp.exists() or dp.is_symlink():
+                remove_stage_path(stage, str(dst_rel))
+            sp.rename(dp)
+
+        for src_rel, dst_rel in entry.get("copy_paths", {}).items():
+            sp = stage / safe_relpath(str(src_rel))
+            dp = stage / safe_relpath(str(dst_rel))
+            if not (sp.exists() or sp.is_symlink()):
+                raise RuntimeError(f"{name}: cannot copy missing path {src_rel}")
+            dp.parent.mkdir(parents=True, exist_ok=True)
+            if dp.exists() or dp.is_symlink():
+                remove_stage_path(stage, str(dst_rel))
+            if sp.is_dir() and not sp.is_symlink():
+                shutil.copytree(sp, dp, symlinks=True)
+            elif sp.is_symlink():
+                os.symlink(os.readlink(sp), dp)
+            else:
+                shutil.copy2(sp, dp)
+
+        for rel in entry.get("remove_paths", []):
+            remove_stage_path(stage, str(rel))
+
+        for rel, content in entry.get("write_files", {}).items():
+            p = stage / safe_relpath(str(rel))
+            p.parent.mkdir(parents=True, exist_ok=True)
+            if p.exists() or p.is_symlink():
+                if p.is_dir() and not p.is_symlink():
+                    shutil.rmtree(p)
+                else:
+                    p.unlink()
+            p.write_text(str(content), encoding="utf-8")
+            os.chmod(p, 0o644)
+
+        for rel, target in entry.get("symlinks", {}).items():
+            p = stage / safe_relpath(str(rel))
+            p.parent.mkdir(parents=True, exist_ok=True)
+            if p.exists() or p.is_symlink():
+                if p.is_dir() and not p.is_symlink():
+                    shutil.rmtree(p)
+                else:
+                    p.unlink()
+            os.symlink(str(target), p)
+
+        if entry.get("strip_glibc_tools"):
+            strip_glibc_tools(stage, name)
+            install_musl_kernel_tools(stage, name, entry, cache, offline)
+
+        depmod_kernel = entry.get("run_depmod")
+        if depmod_kernel:
+            kver = str(depmod_kernel)
+            moddir = stage / "lib" / "modules" / kver
+            if not moddir.is_dir():
+                raise RuntimeError(f"{name}: cannot run depmod, missing {moddir.relative_to(stage)}")
+            depmod = shutil.which("depmod")
+            if depmod is None:
+                raise RuntimeError("depmod not found (install kmod) to build external kernel modules index")
+            proc = subprocess.run([depmod, "-b", str(stage), kver], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if proc.returncode != 0:
+                raise RuntimeError(f"depmod failed for {name}: {proc.stderr.decode(errors='replace')}")
+
+        remove_empty_dirs(stage)
+
+        files, symlinks, dirs, backup, installed_size = collect_stage_files(stage)
+        version = str(entry.get("version") or first_field(source_meta, "pkgver"))
+        desc = str(entry.get("desc") or first_field(source_meta, "pkgdesc"))
+        url = str(entry.get("url") or first_field(source_meta, "url"))
+        licenses = list(entry.get("license", source_meta.get("license", [])))
+        depends = list(entry.get("depends", []))
+        provides = list(entry.get("provides", []))
+        conflicts = list(entry.get("conflicts", []))
+        replaces = list(entry.get("replaces", []))
+        optdepends = list(entry.get("optdepends", []))
+        arch = str(entry.get("arch", "x86_64"))
+
+        pkginfo_lines = [
+            f"pkgname = {name}",
+            f"pkgbase = {name}",
+            f"pkgver = {version}",
+            f"pkgdesc = {sanitize_desc(desc)}",
+            f"url = {url}",
+            f"builddate = {mtime}",
+            "packager = vimusl <https://github.com/realv1sta/vimusl>",
+            f"size = {installed_size}",
+            f"arch = {arch}",
+        ]
+        for lic in licenses:
+            pkginfo_lines.append(f"license = {lic}")
+        for d in depends:
+            pkginfo_lines.append(f"depend = {d}")
+        for prov in provides:
+            pkginfo_lines.append(f"provides = {prov}")
+        for c in conflicts:
+            pkginfo_lines.append(f"conflict = {c}")
+        for r in replaces:
+            pkginfo_lines.append(f"replaces = {r}")
+        for o in optdepends:
+            pkginfo_lines.append(f"optdepend = {o}")
+        for b in backup:
+            pkginfo_lines.append(f"backup = {b}")
+        pkginfo = "\n".join(pkginfo_lines) + "\n\n"
+
+        install = wrap_install_script({}, entry.get("script_append"))
+        write_stage_package(stage, out_path, pkginfo, install, mtime, zstd_level,
+                            files, symlinks, dirs)
+    finally:
+        shutil.rmtree(tmp_parent, ignore_errors=True)
+
+
+def external_state_hash(entry: dict[str, Any], source_sha: str) -> str:
+    h = hashlib.sha256()
+    h.update(f"script-v{SCRIPT_VERSION}".encode())
+    h.update(json.dumps(entry, sort_keys=True, default=str).encode())
+    h.update(source_sha.encode())
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
 
@@ -1034,10 +1448,13 @@ def build_repo(args: argparse.Namespace) -> int:
     (build_info_dir / "closure.json").write_text(json.dumps({
         "alpine": {n: {"version": p.version, "repo": p.repo} for n, p in closure.selected.items()},
         "custom": {n: p.version for n, p in closure.custom.items()},
+        "external": {n: {"version": e.get("version", ""), "source": e.get("source", "")}
+                     for n, e in closure.external.items()},
         "deps": closure.deps,
         "ambiguous": closure.ambiguous,
     }, indent=2, sort_keys=True) + "\n")
-    log(f"closure: {len(closure.selected)} Alpine packages + {len(closure.custom)} custom packages")
+    log(f"closure: {len(closure.selected)} Alpine packages + {len(closure.custom)} custom + "
+        f"{len(closure.external)} external packages")
     if closure.ambiguous:
         log(f"{len(closure.ambiguous)} virtual dependencies needed provider selection (see build/closure.json)")
     if args.plan:
@@ -1046,6 +1463,14 @@ def build_repo(args: argparse.Namespace) -> int:
 
     t_start = time.time()
     apks = download_apks(closure, cache, args.jobs, args.offline)
+    external_sources: dict[str, tuple[Path, dict[str, list[str]], str]] = {}
+    for ename, entry in closure.external.items():
+        src_path = fetch_external_source(ename, entry, cache, args.offline)
+        src_meta = read_pkginfo_from_archive(src_path)
+        src_sha = sha256_file(src_path)
+        external_sources[ename] = (src_path, src_meta, src_sha)
+    if closure.external:
+        log(f"fetched {len(closure.external)} external packages")
 
     # Create output dir and clean previous repository artifacts.
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1110,6 +1535,30 @@ def build_repo(args: argparse.Namespace) -> int:
             if done % 25 == 0 or done == len(futs):
                 log(f"built {done}/{len(futs)} Alpine packages")
 
+    # External kernel/header packages
+    log(f"building {len(closure.external)} external packages...")
+    for ename, entry in closure.external.items():
+        src_path, src_meta, src_sha = external_sources[ename]
+        version = str(entry.get("version") or first_field(src_meta, "pkgver"))
+        arch = str(entry.get("arch", "x86_64"))
+        fname = f"{ename}-{version}-{arch}.pkg.tar.zst"
+        cached_pkg = pkg_cache / fname
+        sh = external_state_hash(entry, src_sha)
+        up_to_date = (
+            cached_pkg.exists() and state.get(ename, {}).get("hash") == sh
+            and state.get(ename, {}).get("file") == fname
+            and state.get(ename, {}).get("zstd") == args.zstd_level
+            and state.get(ename, {}).get("version") == version
+            and state.get(ename, {}).get("repo") == "external"
+        )
+        if not up_to_date:
+            build_external_package(ename, entry, src_path, src_meta, cached_pkg,
+                                   default_mtime, args.zstd_level, cache, args.offline)
+        new_state[ename] = {"hash": sh, "file": fname, "zstd": args.zstd_level,
+                            "version": version, "repo": "external"}
+        shutil.copy2(cached_pkg, out_dir / fname)
+        built_files.append(fname)
+
     # Custom packages
     log(f"building {len(custom)} custom packages...")
     for cname, cpkg in custom.items():
@@ -1154,11 +1603,17 @@ def build_repo(args: argparse.Namespace) -> int:
              "sha256": sha256_file(apks[pkg.name])}
             for pkg in closure.selected.values()
         ],
+        "external": [
+            {"name": ename, "version": str(entry.get("version") or first_field(external_sources[ename][1], "pkgver")),
+             "source": entry.get("source", ""), "sha256": external_sources[ename][2]}
+            for ename, entry in closure.external.items()
+        ],
     }
     (out_dir / "alpine.lock.json").write_text(json.dumps(lock, indent=2) + "\n")
 
     state_path.write_text(json.dumps(new_state, indent=2, sort_keys=True) + "\n")
-    log(f"done in {time.time() - t_start:.1f}s: {len(closure.selected)} Alpine + {len(custom)} custom packages")
+    log(f"done in {time.time() - t_start:.1f}s: {len(closure.selected)} Alpine + {len(custom)} custom + "
+        f"{len(closure.external)} external packages")
     log(f"repository: {out_dir} ({sum(f.stat().st_size for f in out_dir.glob('*.pkg.tar.*')) / 1048576:.1f} MiB)")
     log(f"release staging: {release_dir}")
     return 0

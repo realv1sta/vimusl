@@ -1,0 +1,30 @@
+{
+  "name": "vimusl-init-dinit",
+  "version": "1-1",
+  "desc": "dinit init integration for vimusl (service definitions and init setup)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-init",
+    "dinit",
+    "dinit-shutdown",
+    "eudev",
+    "busybox",
+    "coreutils",
+    "kmod",
+    "util-linux",
+    "grep",
+    "gzip",
+    "findutils",
+    "sed"
+  ],
+  "provides": [
+    "vimusl-init-system-dinit"
+  ],
+  "symlinks": {
+    "etc/dinit.d/boot.d/desktop": "../desktop"
+  }
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+for f in /etc/sysctl.d/*.conf /usr/lib/sysctl.d/*.conf /lib/sysctl.d/*.conf /etc/sysctl.conf; do
+    [ -r "$f" ] || continue
+    sysctl -q -p "$f" >/dev/null 2>&1 || true
+done
+exit 0

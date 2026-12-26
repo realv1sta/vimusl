@@ -1,0 +1,15 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+if [ ! -s /etc/machine-id ]; then
+    if command -v dbus-uuidgen >/dev/null 2>&1; then
+        dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+    fi
+    if [ ! -s /etc/machine-id ]; then
+        id=$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
+        [ -n "$id" ] && printf '%s\n' "$id" > /etc/machine-id
+    fi
+    chmod 444 /etc/machine-id 2>/dev/null || true
+fi
+exit 0

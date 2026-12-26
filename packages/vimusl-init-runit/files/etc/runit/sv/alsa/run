@@ -1,0 +1,9 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+if [ -r /var/lib/alsa/asound.state ] && command -v alsactl >/dev/null 2>&1; then
+    mkdir -p /var/run/alsasound
+    chmod 700 /var/run/alsasound 2>/dev/null || true
+    alsactl -E HOME=/var/run/alsasound -I -f /var/lib/alsa/asound.state restore >/dev/null 2>&1 || true
+fi
+exec sleep 2147483647

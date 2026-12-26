@@ -1,0 +1,15 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+if ! command -v udevadm >/dev/null 2>&1; then
+    exit 0
+fi
+i=0
+while [ ! -e /run/udev/control ] && [ "$i" -lt 50 ]; do
+    sleep 0.1 2>/dev/null || sleep 1
+    i=$((i + 1))
+done
+udevadm trigger --type=subsystems --action=add >/dev/null 2>&1 || true
+udevadm trigger --type=devices --action=add >/dev/null 2>&1 || true
+exit 0

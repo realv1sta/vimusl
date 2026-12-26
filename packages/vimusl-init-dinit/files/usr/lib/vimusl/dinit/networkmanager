@@ -1,0 +1,13 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 50 ]; do
+    sleep 0.1 2>/dev/null || sleep 1
+    i=$((i + 1))
+done
+[ -x /usr/sbin/NetworkManager ] || exit 1
+mkdir -p /etc/NetworkManager/dispatcher.d /etc/NetworkManager/VPN /etc/NetworkManager/system-connections /var/lib/NetworkManager
+chmod 700 /var/lib/NetworkManager 2>/dev/null || true
+exec /usr/sbin/NetworkManager -n

@@ -1,0 +1,5 @@
+type = process
+command = /sbin/udevd
+depends-on = pseudofs
+restart = true
+smooth-recovery = true

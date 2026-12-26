@@ -1,0 +1,14 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 100 ]; do
+    sleep 0.1 2>/dev/null || sleep 1
+    i=$((i + 1))
+done
+if [ -x /usr/libexec/elogind/elogind ]; then
+    exec /usr/libexec/elogind/elogind
+elif [ -x /usr/lib/elogind/elogind ]; then
+    exec /usr/lib/elogind/elogind
+fi
+exit 1

@@ -1,0 +1,2 @@
+#!/bin/sh
+chmod 100 /etc/runit/reboot /etc/runit/stopit 2>/dev/null || true

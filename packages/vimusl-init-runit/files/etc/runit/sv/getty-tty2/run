@@ -1,0 +1,15 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+tty=tty2
+while [ ! -c "/dev/$tty" ]; do
+    sleep 3600 2>/dev/null || sleep 60
+done
+case "$tty" in
+    ttyS*|ttyUSB*|ttyAMA*|hvc*)
+        exec /sbin/getty -L 0 "$tty" vt100
+        ;;
+    *)
+        exec /sbin/getty 38400 "$tty"
+        ;;
+esac

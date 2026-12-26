@@ -1,0 +1,14 @@
+type = internal
+depends-on = pseudofs
+depends-on = modules
+depends-on = udevd
+depends-on = udev-trigger
+depends-on = udev-settle
+depends-on = hostname
+depends-on = sysctl
+depends-on = hwclock
+depends-on = localmount
+depends-on = keymap
+depends-on = machine-id
+depends-on = cgroups
+depends-on = gettys

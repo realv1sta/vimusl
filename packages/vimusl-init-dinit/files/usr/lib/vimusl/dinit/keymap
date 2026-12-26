@@ -1,0 +1,11 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+KEYMAP=
+[ -r /etc/conf.d/loadkmap ] && . /etc/conf.d/loadkmap
+[ -n "$KEYMAP" ] || KEYMAP=/usr/share/bkeymaps/us/us.bmap.gz
+if [ -r "$KEYMAP" ] && command -v loadkmap >/dev/null 2>&1; then
+    gzip -dc "$KEYMAP" 2>/dev/null | loadkmap >/dev/null 2>&1 || true
+fi
+exit 0

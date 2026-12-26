@@ -1,0 +1,11 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+if grep -qw cgroup2 /proc/filesystems 2>/dev/null; then
+    mkdir -p /sys/fs/cgroup
+    mountpoint -q /sys/fs/cgroup || \
+        mount -t cgroup2 cgroup2 /sys/fs/cgroup -o nodev,noexec,nosuid,nsdelegate 2>/dev/null || \
+        mount -t cgroup2 cgroup2 /sys/fs/cgroup -o nodev,noexec,nosuid 2>/dev/null || true
+fi
+exit 0

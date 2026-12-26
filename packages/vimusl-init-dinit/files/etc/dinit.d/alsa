@@ -1,0 +1,5 @@
+type = scripted
+command = /usr/lib/vimusl/dinit/alsa
+depends-on = localmount
+depends-on = udev-settle
+restart = false

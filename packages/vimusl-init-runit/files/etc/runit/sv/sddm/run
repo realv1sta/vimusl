@@ -1,0 +1,23 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 50 ]; do
+    sleep 0.1 2>/dev/null || sleep 1
+    i=$((i + 1))
+done
+i=0
+while [ "$i" -lt 100 ]; do
+    if command -v dbus-send >/dev/null 2>&1 && \
+       dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+           org.freedesktop.DBus.NameHasOwner string:org.freedesktop.login1 2>/dev/null | grep -q 'boolean true'; then
+        break
+    fi
+    sleep 0.1 2>/dev/null || sleep 1
+    i=$((i + 1))
+done
+[ -x /usr/bin/sddm ] || exit 1
+mkdir -p /var/lib/sddm
+chown sddm:video /var/lib/sddm 2>/dev/null || chown sddm:sddm /var/lib/sddm 2>/dev/null || true
+chmod 755 /var/lib/sddm 2>/dev/null || true
+exec /usr/bin/sddm

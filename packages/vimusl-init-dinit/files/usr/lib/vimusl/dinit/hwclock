@@ -1,0 +1,8 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+if command -v hwclock >/dev/null 2>&1 && { [ -e /dev/rtc ] || [ -e /dev/rtc0 ]; }; then
+    hwclock --systz --utc >/dev/null 2>&1 || true
+fi
+exit 0

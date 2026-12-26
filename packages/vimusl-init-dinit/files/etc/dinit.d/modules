@@ -1,0 +1,4 @@
+type = scripted
+command = /usr/lib/vimusl/dinit/modules
+depends-on = pseudofs
+restart = false

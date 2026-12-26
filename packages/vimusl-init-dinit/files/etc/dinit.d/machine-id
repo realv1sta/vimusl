@@ -1,0 +1,4 @@
+type = scripted
+command = /usr/lib/vimusl/dinit/machine-id
+depends-on = localmount
+restart = false

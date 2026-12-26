@@ -1,0 +1,6 @@
+type = process
+command = /usr/lib/vimusl/dinit/dbus
+depends-on = localmount
+depends-on = machine-id
+restart = true
+smooth-recovery = true

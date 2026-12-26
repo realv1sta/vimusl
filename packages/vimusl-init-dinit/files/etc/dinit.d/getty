@@ -1,0 +1,6 @@
+type = process
+command = /usr/lib/vimusl/dinit/getty $1
+depends-on = localmount
+restart = true
+smooth-recovery = true
+term-signal = HUP

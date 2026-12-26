@@ -1,0 +1,6 @@
+type = process
+command = /usr/lib/vimusl/dinit/networkmanager
+depends-on = dbus
+depends-on = localmount
+restart = true
+smooth-recovery = true

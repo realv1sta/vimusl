@@ -1,0 +1,8 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+mkdir -p /etc/runit/runsvdir/default /run/runit
+[ -e /etc/runit/runsvdir/current ] || ln -s default /etc/runit/runsvdir/current
+ln -sfn /etc/runit/runsvdir/current /run/runit/service
+exec /usr/sbin/runsvdir -P /run/runit/service

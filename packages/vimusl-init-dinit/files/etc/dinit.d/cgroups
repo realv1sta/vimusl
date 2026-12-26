@@ -1,0 +1,4 @@
+type = scripted
+command = /usr/lib/vimusl/dinit/cgroups
+depends-on = pseudofs
+restart = false

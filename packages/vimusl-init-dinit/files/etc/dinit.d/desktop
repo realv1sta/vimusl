@@ -1,0 +1,8 @@
+type = internal
+depends-on = core
+waits-for = dbus
+waits-for = elogind
+waits-for = networkmanager
+waits-for = power-profiles-daemon
+waits-for = sddm
+waits-for = alsa
