@@ -28,6 +28,16 @@
     "xfce4-terminal",
     "xfce4-power-manager",
     "xfce4-whiskermenu-plugin",
-    "xfce4-pulseaudio-plugin"
-  ]
+    "xfce4-pulseaudio-plugin",
+    "lightdm",
+    "lightdm-gtk-greeter",
+    "lightdm-openrc",
+    "seatd",
+    "seatd-openrc",
+    "polkit"
+  ],
+  "symlinks": {
+    "etc/dinit.d/desktop.d/seatd": "../seatd",
+    "etc/dinit.d/desktop.d/lightdm": "../lightdm"
+  }
 }

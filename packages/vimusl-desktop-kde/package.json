@@ -10,6 +10,14 @@
   "depends": [
     "plasma",
     "konsole",
-    "dolphin"
-  ]
+    "dolphin",
+    "sddm",
+    "sddm-openrc",
+    "elogind",
+    "elogind-openrc"
+  ],
+  "symlinks": {
+    "etc/dinit.d/desktop.d/elogind": "../elogind",
+    "etc/dinit.d/desktop.d/sddm": "../sddm"
+  }
 }

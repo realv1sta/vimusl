@@ -19,15 +19,13 @@ repos = ["main", "community"]
 "linux-firmware-any" = "linux-firmware"
 
 [alpine_aliases]
-# Use the elogind-linked polkit everywhere in the desktop closure.  Alpine
-# ships both ABI-compatible variants; installing both would conflict.
-"polkit" = "polkit-elogind"
+# Use the default (no-elogind) polkit.  Alpine ships both ABI-compatible
+# polkit library variants; installing both would conflict.
 
 [provider_preferences]
-# Prefer the elogind-linked polkit shared libraries over the systemd/noelogind
-# defaults for the same ABI.
-"so:libpolkit-gobject-1.so.0" = "polkit-elogind-libs"
-"so:libpolkit-agent-1.so.0" = "polkit-elogind-libs"
+# Prefer the no-elogind polkit shared libraries for the same ABI.
+"so:libpolkit-gobject-1.so.0" = "polkit-noelogind-libs"
+"so:libpolkit-agent-1.so.0" = "polkit-noelogind-libs"
 # Qt requires the full ICU data; icu-libs only asks for the virtual icu-data
 # and would otherwise pick the smaller en-only variant.  The two variants
 # ship the same icudt78l.dat path, so they cannot be installed together.
@@ -36,7 +34,9 @@ repos = ["main", "community"]
 [overrides.grub]
 # Alpine splits platform modules out of the main grub package.  The Visnux
 # installer can install either UEFI or BIOS GRUB, so ship both module sets.
+# Its trigger runs update-grub; the installer writes grub.cfg itself.
 add_depends = ["grub-efi", "grub-bios"]
+drop_triggers = true
 
 [overrides.mesa]
 # Alpine splits the DRI/Vulkan/EGL userspace drivers into subpackages.  The
@@ -49,6 +49,8 @@ add_depends = ["mesa-dri-gallium", "mesa-egl", "mesa-gbm", "mesa-gl", "mesa-gles
 # uses pacman and does not ship apk-tools; normal root= boot and initramfs
 # generation do not need it.
 remove_depends = ["apk-tools"]
+# vimusl-initramfs provides its own pacman hook and kernel scriptlets.
+drop_triggers = true
 
 [overrides.linux-lts]
 # The kernel is paired with our initramfs tooling, and firmware is selected by
@@ -85,7 +87,9 @@ fi
 # busybox's post_install scriptlet).  Busybox therefore installs after bash and
 # every later package's scriptlet finds /usr/bin/bash in the target chroot.
 keep_scripts = false
-add_depends = ["bash", "alpine-baselayout-data"]
+# Alpine's trigger runs busybox --install, which vimusl intentionally avoids.
+drop_triggers = true
+add_depends = ["bash", "alpine-baselayout-data", "ssl_client"]
 
 [overrides.busybox.add_symlinks]
 "bin/sh" = "/bin/busybox"
@@ -158,10 +162,14 @@ add_depends = ["bash", "alpine-baselayout-data"]
 post_install = """
 /bin/busybox addgroup -S klogd 2>/dev/null || true
 /bin/busybox adduser -S -D -H -h /dev/null -s /sbin/nologin -G klogd -g klogd klogd 2>/dev/null || true
+chown root:shadow /etc/shadow 2>/dev/null || true
+chmod 640 /etc/shadow 2>/dev/null || true
 """
 post_upgrade = """
 /bin/busybox addgroup -S klogd 2>/dev/null || true
 /bin/busybox adduser -S -D -H -h /dev/null -s /sbin/nologin -G klogd -g klogd klogd 2>/dev/null || true
+chown root:shadow /etc/shadow 2>/dev/null || true
+chmod 640 /etc/shadow 2>/dev/null || true
 """
 
 [overrides.busybox-binsh]
@@ -178,6 +186,8 @@ exclude_paths = ["usr/share/applications/kcm_trash.desktop"]
 # vimusl-release owns /etc/pacman.conf and the mirrorlist so the target uses
 # the [vimusl] repository and no glibc repositories.
 exclude_paths = ["etc/pacman.conf", "etc/pacman.d/mirrorlist"]
+# usr/bin/makepkg-template is a Perl script.
+add_depends = ["perl"]
 
 [overrides.pacman.binary_patches]
 # Alpine's pacman was built with /usr/bin/bash as the scriptlet shell, while
@@ -220,6 +230,11 @@ drop_functions = ["post_install", "post_upgrade", "pre_remove"]
 
 [overrides.alpine-baselayout-data.file_appends]
 "etc/shells" = "/bin/bash\n"
+
+[overrides.alpine-baselayout-data]
+# /etc/shadow ownership is applied by busybox's post-install (scriptlets cannot
+# run before /bin/sh exists; alpine-baselayout-data is installed before busybox).
+skip_ownership_script = true
 
 [overrides.alpine-baselayout]
 # vimusl-release ships its own /etc/motd describing this repository.
@@ -281,7 +296,7 @@ version = "7.3.11.arch1-2"
 desc = "Headers and scripts for building modules for the Linux kernel (Arch Linux, repackaged for vimusl/musl)"
 url = "https://github.com/archlinux/linux"
 license = ["GPL-2.0-only"]
-depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "xxhash-dev", "zlib-dev", "zstd"]
+depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "perl", "xxhash-dev", "zlib-dev", "zstd"]
 move_paths = { "usr/lib/modules/7.3.11-arch1-2/build" = "lib/modules/7.3.11-arch1-2/build" }
 remove_paths = ["usr/src/linux"]
 symlinks = { "usr/src/linux" = "../../lib/modules/7.3.11-arch1-2/build" }
@@ -341,9 +356,9 @@ version = "7.3.8-1"
 desc = "Header files and scripts for building modules for vsx-kernel (repackaged for vimusl/musl)"
 url = "https://github.com/homu-sys/vsx-kernel"
 license = ["GPL-2.0-only"]
-depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "xxhash-dev", "zlib-dev", "zstd"]
+depends = ["coreutils", "make", "musl-dev", "binutils", "elfutils-dev", "libelf", "libgcc", "openssl-dev", "pahole", "perl", "xxhash-dev", "zlib-dev", "zstd"]
 move_paths = { "usr/lib/modules/7.3.8-vsx/build" = "lib/modules/7.3.8-vsx/build" }
-symlinks = { "usr/src/linux" = "../../lib/modules/7.3.8-vsx/build" }
+remove_paths = ["lib/modules/7.3.8-vsx/build/scripts/kernel-doc"]
 strip_glibc_tools = true
 musl_tools_to = "lib/modules/7.3.8-vsx/build"
 musl_tools_source = "https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/linux-lts-dev-7.3.11-r0.apk"
@@ -364,3 +379,121 @@ musl_tools = [
     "tools/bpf/resolve_btfids/resolve_btfids",
 ]
 
+
+[overrides.hunspell]
+# usr/bin/ispellaff2myspell is a Perl script.
+add_depends = ["perl"]
+
+[overrides.kconfigwidgets5]
+# usr/bin/preparetips5 is a Perl script.
+add_depends = ["perl"]
+
+[overrides.kio-extras]
+# usr/share/kio_info/kde-info2html is a Perl script.
+add_depends = ["perl"]
+
+[overrides.vpnc]
+# usr/bin/pcf2vpnc is a Perl script.
+add_depends = ["perl", "vpnc-openrc"]
+
+# Install_if satellite packages from Alpine that provide required runtime
+# pieces (D-Bus activation helper, split utilities, backend plugins, OpenRC
+# service scripts).  Pacman has no install_if, so wire the ones needed by the
+# installed package sets explicitly.
+[overrides.dbus]
+add_depends = ["dbus-daemon-launch-helper"]
+
+[overrides.util-linux]
+add_depends = [
+    "agetty", "cfdisk", "findmnt", "flock", "fstrim", "hexdump", "logger",
+    "losetup", "lscpu", "partx", "setpriv", "sfdisk", "uuidgen", "wipefs",
+]
+
+[overrides.kitty]
+add_depends = ["kitty-x11", "kitty-wayland"]
+
+[overrides.kio-fuse]
+# Upstream post-install runs `modprobe fuse`; during pacstrap the host kernel
+# has no matching module tree.  kio-fuse ships /usr/lib/modules-load.d.
+drop_functions = ["post_install"]
+
+[overrides.ki18n]
+# Alpine's iso-codes-lang package currently contains only 465 dangling .mo
+# symlinks and no translation files.  Exclude it rather than ship a broken
+# package; ki18n works without the nonexistent translations.
+remove_depends = ["iso-codes-lang"]
+
+[overrides.at-spi2-core-libs]
+add_depends = ["at-spi2-core"]
+
+[overrides.git]
+add_depends = ["git-init-template", "git-perl"]
+
+[overrides.breeze]
+add_depends = ["breeze-cursors", "breeze-wallpapers"]
+
+[overrides.kcoreaddons]
+add_depends = ["kde-default-icon-theme"]
+
+[overrides.gstreamer]
+add_depends = ["gstreamer-ptp-helper"]
+
+[overrides.pipewire]
+add_depends = ["gst-plugin-pipewire"]
+
+[overrides.qt6-qtmultimedia]
+add_depends = ["qt6-qtmultimedia-ffmpeg"]
+
+[overrides.enchant2-libs]
+add_depends = ["enchant2-hunspell"]
+
+[overrides.vips]
+add_depends = ["vips-jxl", "vips-poppler"]
+
+[overrides.polkit]
+add_depends = ["polkit-openrc"]
+
+[overrides.udisks2]
+add_depends = ["udisks2-openrc"]
+
+[overrides.xdg-desktop-portal]
+add_depends = ["xdg-desktop-portal-openrc", "xdg-document-portal"]
+
+[overrides.fprintd]
+add_depends = ["fprintd-pam"]
+
+[overrides.gnome-keyring]
+add_depends = ["gnome-keyring-pam", "gnome-keyring-openrc"]
+
+[overrides.bluez]
+add_depends = ["bluez-openrc"]
+
+[overrides.avahi]
+add_depends = ["avahi-openrc"]
+
+[overrides.openconnect]
+add_depends = ["openconnect-openrc"]
+
+[overrides.smartmontools]
+add_depends = ["smartmontools-openrc"]
+
+[overrides.fuse-common]
+add_depends = ["fuse-openrc"]
+
+[overrides.wpa_supplicant]
+add_depends = ["wpa_supplicant-openrc"]
+
+[overrides.ifupdown-ng]
+add_depends = ["ifupdown-ng-iproute2", "ifupdown-ng-wifi"]
+
+[overrides.xmlsec]
+add_depends = ["xmlsec-nss"]
+
+[overrides.re2]
+add_depends = ["py3-re2"]
+
+[overrides.libcanberra]
+add_depends = ["libcanberra-gstreamer"]
+
+[overrides.ibus]
+add_depends = ["ibus-gtk3", "ibus-gtk4"]

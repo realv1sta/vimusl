@@ -8,8 +8,7 @@
   ],
   "arch": "any",
   "depends": [
-    "plasma-desktop-meta",
-    "plasma-desktop-meta-elogind"
+    "plasma-desktop-meta"
   ],
   "provides": [
     "vimusl-plasma"

@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -38,7 +39,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CACHE = PROJECT_ROOT / ".cache"
 ALPINE_MIRROR = "https://dl-cdn.alpinelinux.org/alpine"
 REPO_NAME = "vimusl"
-SCRIPT_VERSION = 3
+SCRIPT_VERSION = 6
 SCRIPT_EPOCH = {".pre-install": "pre_install", ".post-install": "post_install",
                 ".pre-upgrade": "pre_upgrade", ".post-upgrade": "post_upgrade",
                 ".pre-deinstall": "pre_remove", ".post-deinstall": "post_remove"}
@@ -599,11 +600,27 @@ def safe_relpath(name: str) -> PurePosixPath:
     return p
 
 
-def extract_apk(apk: Path, stage: Path) -> dict[str, str]:
-    """Extract an APK into stage; return hidden Alpine scripts/metadata."""
+def extract_apk(apk: Path, stage: Path, owners: dict[str, tuple[str, str]]) -> dict[str, str]:
+    """Extract an APK into stage; return hidden Alpine scripts/metadata.
+
+    Also records archive owner/group names for entries not owned by root:root.
+    pacman/libalpm extracts files numerically and ignores tar uname/gname, so
+    build_alpine_package restores those ownerships in the generated post-install
+    scriptlet (Alpine packages use this for service-user dirs and setgid tools).
+    """
     scripts: dict[str, str] = {}
     pending_hardlinks: list[tuple[str, str]] = []
     dir_modes: dict[Path, int] = {}
+    def record_owner(rel: PurePosixPath, m: tarfile.TarInfo) -> None:
+        if m.uname == "root" and m.gname == "root" and m.uid == 0 and m.gid == 0:
+            return
+        if m.uname in ("", None) and m.gname in ("", None) and m.uid == 0 and m.gid == 0:
+            return
+        owner = m.uname or str(m.uid)
+        group = m.gname or str(m.gid)
+        if owner == "root" and group == "root":
+            return
+        owners[str(rel)] = (owner, group)
     with tarfile.open(apk, "r:*") as tf:
         for m in tf.getmembers():
             name = m.name
@@ -623,7 +640,9 @@ def extract_apk(apk: Path, stage: Path) -> dict[str, str]:
             if m.isdir():
                 dest.mkdir(parents=True, exist_ok=True)
                 dir_modes[dest] = m.mode & 0o7777
+                record_owner(rel, m)
             elif m.isfile():
+                record_owner(rel, m)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 f = tf.extractfile(m)
                 if f is None:
@@ -638,6 +657,7 @@ def extract_apk(apk: Path, stage: Path) -> dict[str, str]:
                 if dest.exists() or dest.is_symlink():
                     dest.unlink()
                 os.symlink(m.linkname, dest)
+                record_owner(rel, m)
             elif m.islnk():
                 pending_hardlinks.append((name, m.linkname))
             else:
@@ -692,16 +712,28 @@ def wrap_install_script(scripts: dict[str, str], append: dict[str, str] | None =
     return "\n".join(out)
 
 
-def repaired_alpine_script(scripts: dict[str, str], pkgname: str) -> dict[str, str]:
+def repaired_alpine_script(scripts: dict[str, str], pkgname: str,
+                           installed: set[str] | None = None) -> dict[str, str]:
     """Patch Alpine-specific commands that do not exist in a pacman system."""
     fixed: dict[str, str] = {}
+    installed = installed or set()
+
+    def apk_installed(match: re.Match[str]) -> str:
+        # apk info -e<flags> PKG tests whether PKG is installed.  Map the
+        # check onto the vimusl closure instead of querying apk-tools.
+        return "true" if match.group(1) in installed else "false"
+
     for key, body in scripts.items():
         if key in SCRIPT_EPOCH:
             # Alpine packages occasionally compare versions against a hard-coded
             # old release or query installed packages using apk-tools.  These
             # conditions are only upgrade notices/migrations; make them false.
             body = re.sub(r"\$\(apk version -t [^)]*\)", "false", body)
-            body = re.sub(r"\bapk info -e [A-Za-z0-9_.+~-]+(?:\s*>\s*/dev/null)?", "false", body)
+            body = re.sub(
+                r"\bapk info -e[A-Za-z]*\s+([A-Za-z0-9_.+~-]+)(?:\s*>\s*/dev/null)?",
+                apk_installed,
+                body,
+            )
         if "apk " in body:
             lines = [ln.strip() for ln in body.splitlines()
                      if not ln.strip().startswith("#") and "apk " in ln]
@@ -709,6 +741,63 @@ def repaired_alpine_script(scripts: dict[str, str], pkgname: str) -> dict[str, s
                 warn(f"{pkgname}: {key} references apk: {ln[:120]}")
         fixed[key] = body
     return fixed
+
+
+def install_alpine_trigger(stage: Path, pkgname: str, scripts: dict[str, str]) -> None:
+    """Translate an Alpine .trigger + PKGINFO triggers list into a pacman hook."""
+    trigger = scripts.get(".trigger")
+    pkginfo = scripts.get(".PKGINFO", "")
+    if not trigger:
+        return
+    paths: list[str] = []
+    for line in pkginfo.splitlines():
+        if line.startswith("triggers ="):
+            paths.extend(line.split("=", 1)[1].split())
+    if not paths:
+        return
+    base = Path("usr/share/vimusl/triggers")
+    trigger_rel = base / f"{pkgname}.trigger"
+    run_rel = base / f"{pkgname}.run"
+    hook_rel = Path("usr/share/libalpm/hooks") / f"70-vimusl-{pkgname}.hook"
+    trigger_path = stage / trigger_rel
+    trigger_path.parent.mkdir(parents=True, exist_ok=True)
+    trigger_path.write_text(trigger)
+    os.chmod(trigger_path, 0o755)
+    quoted = " ".join(shlex.quote(p) for p in paths)
+    runner = f"""#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/vimusl/bin
+export PATH
+set --
+for pattern in {quoted}; do
+    for p in $pattern; do
+        [ -e "$p" ] && set -- "$@" "$p"
+    done
+done
+[ "$#" -gt 0 ] || exit 0
+exec /{trigger_rel} "$@"
+"""
+    run_path = stage / run_rel
+    run_path.write_text(runner)
+    os.chmod(run_path, 0o755)
+    targets = []
+    seen = set()
+    for p in paths:
+        t = p.lstrip("/")
+        if not t.endswith("*"):
+            t = t.rstrip("/") + "/*"
+        if t not in seen:
+            seen.add(t)
+            targets.append(t)
+    hook_lines = ["[Trigger]", "Operation = Install", "Operation = Upgrade", "Operation = Remove", "Type = Path"]
+    for t in targets:
+        hook_lines.append(f"Target = {t}")
+    hook_lines += ["", "[Action]", f"Description = vimusl {pkgname} trigger", "When = PostTransaction",
+                   f"Exec = /{run_rel}"]
+    hook_path = stage / hook_rel
+    hook_path.parent.mkdir(parents=True, exist_ok=True)
+    hook_path.write_text("\n".join(hook_lines) + "\n")
+    os.chmod(hook_path, 0o644)
+    log(f"  {pkgname}: installed trigger hook for {len(paths)} path pattern(s)")
 
 
 def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, Any], out_path: Path,
@@ -719,7 +808,8 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
     stage.mkdir()
     try:
         apk_path = pkg.index.cache / "apk" / pkg.index.branch / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
-        scripts = extract_apk(apk_path, stage)
+        owners: dict[str, tuple[str, str]] = {}
+        scripts = extract_apk(apk_path, stage, owners)
 
         # Exclude files that vimusl ships elsewhere.
         for rel in ov.get("exclude_paths", []):
@@ -780,8 +870,33 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
         drop_funcs = set(ov.get("drop_functions", []))
         if drop_funcs:
             scripts = {k: v for k, v in scripts.items() if SCRIPT_EPOCH.get(k) not in drop_funcs}
-        scripts = repaired_alpine_script(scripts, pkg.name)
-        install = wrap_install_script(scripts, ov.get("script_append"))
+        installed_names = set(closure.selected) | set(closure.custom) | set(closure.external)
+        scripts = repaired_alpine_script(scripts, pkg.name, installed_names)
+        if not ov.get("drop_triggers"):
+            install_alpine_trigger(stage, pkg.name, scripts)
+        script_append = dict(ov.get("script_append") or {})
+        owner_lines: list[str] = []
+        if ov.get("skip_ownership_script"):
+            owners = {}
+        for rel, (owner, group) in sorted(owners.items()):
+            target_path = stage / safe_relpath(rel)
+            if target_path.is_symlink() or not target_path.exists():
+                continue
+            try:
+                mode = target_path.lstat().st_mode & 0o7777
+            except OSError:
+                continue
+            qpath = shlex.quote("/" + rel)
+            owner_lines.append(
+                f"chown {shlex.quote(owner + ':' + group)} {qpath} 2>/dev/null || true")
+            owner_lines.append(f"chmod {mode:o} {qpath} 2>/dev/null || true")
+        if owner_lines:
+            block = "\n".join(owner_lines)
+            for func in ("post_install", "post_upgrade"):
+                current = str(script_append.get(func, "")).strip("\n")
+                script_append[func] = (current + "\n\n" + block) if current else block
+            log(f"  {pkg.name}: preserving ownership for {len(owners)} path(s) in post-install")
+        install = wrap_install_script(scripts, script_append)
 
         epoch, pkgver, pkgrel = split_alpine_version(pkg.version)
         arch = {"noarch": "any", "x86_64": "x86_64"}.get(pkg.fields.get("A", "x86_64"), pkg.fields.get("A", "x86_64"))

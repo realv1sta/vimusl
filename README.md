@@ -33,9 +33,9 @@ Arch-like names, meta package closures and configuration:
 | `vimusl-init-openrc`, `vimusl-init-dinit`, `vimusl-init-runit` | Init integration packages with service definitions/configs for OpenRC, dinit and runit |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
 | `vimusl-bootloaders` | Bootloader closure: `grub`, `efibootmgr`, `os-prober` and `limine` |
-| `vimusl-desktop-base` | Common desktop runtime: udev, D-Bus, elogind, SDDM, NetworkManager, PipeWire, Xorg and desktop tools |
-| `plasma`, `vimusl-desktop-kde` | KDE Plasma 6 (Alpine Plasma + elogind integration), Konsole and Dolphin |
-| `vimusl-desktop-xfce` | Xfce 4 desktop closure with Xorg, Xfce components and Tumbler |
+| `vimusl-desktop-base` | Common desktop runtime: udev, D-Bus, default no-elogind polkit, NetworkManager, PipeWire, Xorg and desktop tools |
+| `plasma`, `vimusl-desktop-kde` | KDE Plasma 6 (Alpine Plasma + elogind/SDDM integration), Konsole and Dolphin |
+| `vimusl-desktop-xfce` | Xfce 4 desktop closure with Xorg, Xfce components, LightDM, seatd and Tumbler |
 | `vimusl-gpu`, `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` | GPU/Mesa/Vulkan/VA-API closure and Arch-compatible Vulkan package names |
 | `xorg-xinit`, `xorg-xrandr` | Arch-compatible wrappers for Alpine `xinit` and `xrandr` |
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
@@ -49,9 +49,13 @@ Additional notes:
 
 - The repository is curated: it contains only the dependency closure needed
   for the minimal install and the Visnux KDE Plasma / Xfce desktop,
-  bootloader, GPU and kernel selections (currently 994 packages, about
-  1.75 GiB), not all of Arch or Alpine.
+  bootloader, GPU and kernel selections (currently 1057 packages, about
+  1.79 GiB), not all of Arch or Alpine.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
+- Xfce uses LightDM + seatd and does not install the elogind daemon.  The KDE
+  path keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and
+  kscreenlocker require a logind provider; both paths use the default
+  no-elogind polkit.
 - `base` does not install a bootloader; bootloader packages (`grub`,
   `grub-efi`, `grub-bios`, `limine`, `efibootmgr`, `os-prober`) are available
   through `vimusl-bootloaders` and the installer's bootloader selection.
@@ -97,10 +101,12 @@ After installation, the target has:
   runit according to `/etc/vimusl-init` (`openrc`, `dinit` or `runit`)
 - OpenRC enabled with `sysinit`, `boot` and `shutdown` services; `tty1`-`tty6`
   gettys from `/etc/inittab`.  The Visnux installer switches the target from
-  BusyBox mdev to udev and enables `dbus`, `elogind`, `networkmanager`, `sddm`,
-  `power-profiles-daemon`, `alsa`, `cgroups` and `udev-postmount`.  For dinit
-  and runit the installer enables the equivalent service definitions described
-  below.
+  BusyBox mdev to udev and enables `dbus`, `networkmanager`,
+  `power-profiles-daemon`, `alsa`, `cgroups` and `udev-postmount`.  For Xfce it
+  enables `seatd` and `lightdm` and configures LightDM with
+  `logind-check-graphical=false` and the `lightdm-gtk-greeter`/`xfce` session;
+  for KDE it enables `elogind` and `sddm`.  dinit and runit use the equivalent
+  service definitions described below.
 
 To use a local checkout of the repository instead of GitHub Releases, set
 `Server = file:///path/to/vimusl/repo/x86_64` in a copy of
@@ -124,11 +130,14 @@ The Arch and VSX packages are repackaged from their original x86_64 packages:
   fresh `modules.dep`/module index is generated with `depmod`.
 - The kernel image is exposed as `/boot/vmlinuz-<suffix>`; the module tree
   gets a `/lib/modules/<kver>/vmlinuz` symlink and the headers tree is moved
-  to `/lib/modules/<kver>/build` with `/usr/src/linux` pointing at it.
+  to `/lib/modules/<kver>/build`.  The Arch headers package also provides
+  `/usr/src/linux` pointing at that tree; VSX omits the conflicting
+  `/usr/src/linux` symlink (and its broken `scripts/kernel-doc`) so both header
+  packages can be installed together.
 - The headers' original glibc-built host tools are removed and replaced with
   musl-built kernel tools from Alpine's `linux-lts-dev`; the headers package
-  depends on the musl development headers needed to build out-of-tree modules
-  against either kernel.
+  depends on the musl development headers and Perl needed to build out-of-tree
+  modules against either kernel.
 - Both kernel packages carry the same `.INSTALL` post-install/upgrade trigger
   as `linux-lts`, so `vimusl-mkinitfs-trigger` regenerates the appropriate
   `/boot/initramfs-<suffix>`.
@@ -140,8 +149,10 @@ Init selection is stored in `/etc/vimusl-init` and handled by `vimusl-init`:
 - `vimusl-init-dinit` installs `/etc/dinit.d/{boot,core,desktop,...}` and
   helper scripts under `/usr/lib/vimusl/dinit/`; the `boot` service starts the
   core system (pseudo filesystems, udev, hostname, sysctl, localmount, keymap,
-  machine-id, cgroups, gettys) and the `desktop` target starts D-Bus, elogind,
-  NetworkManager, power-profiles-daemon, SDDM and ALSA.
+  machine-id, cgroups, gettys) and the `desktop` target waits on symlinks in
+  `/etc/dinit.d/desktop.d/`.  `vimusl-desktop-base` links D-Bus,
+  NetworkManager, power-profiles-daemon and ALSA there; Xfce adds `seatd` and
+  `lightdm`, while KDE adds `elogind` and `sddm`.
 - `vimusl-init-runit` installs the `/etc/runit/{1,2,3}` stage scripts,
   `/etc/runit/ctrlaltdel` and service directories under `/etc/runit/sv/`.
   Services are enabled by symlinking them into `/etc/runit/runsvdir/default/`;
@@ -213,7 +224,7 @@ without downloading.
 `build.toml` contains the package overrides:
 
 - `busybox` gets a curated applet symlink set (including `sbin/loadkmap` and
-  `bin/dumpkmap`) and a private helper applet path instead of
+  `bin/dumpkmap`), `ssl_client`, and a private helper applet path instead of
   `busybox --install`.
 - `bash` depends on no BusyBox package and BusyBox depends on `bash`, so
   `/usr/bin/bash` exists before libalpm runs any package scriptlet during a
@@ -223,12 +234,29 @@ without downloading.
   on a specific shell.
 - `grub` pulls in `grub-efi` and `grub-bios` module sets; `mesa` pulls in the
   DRI/EGL/GBM/GL/GLES and software Vulkan drivers.
-- `polkit` is aliased to `polkit-elogind`; `icu-data` prefers `icu-data-full`
-  so Qt and KDE do not pull conflicting ICU data variants.
+- `polkit` uses the default no-elogind variant and provider preferences pick
+  `polkit-noelogind-libs`; `icu-data` prefers `icu-data-full` so Qt and KDE do
+  not pull conflicting ICU data variants.
+- Alpine's `.trigger` hooks are translated into pacman hooks (GLib schema
+  compilation, MIME/icon/font/pixbuf caches, depmod, CA certificates, D-Bus
+  reload, desktop database, appstream cache).  Triggers that conflict with
+  vimusl's own kernel/initramfs handling (`busybox`, `grub`, `mkinitfs`) are
+  dropped.
+- Alpine APK ownership is restored in generated post-install/post-upgrade
+  scriptlets because pacman ignores tar owner names.  The
+  `alpine-baselayout-data` scriptlet is skipped until BusyBox exists; BusyBox
+  fixes `/etc/shadow` ownership.
+- Important Alpine `install_if` satellite packages that pacman cannot resolve
+  automatically are wired explicitly: the D-Bus launch helper, util-linux split
+  tools, kitty X11/Wayland integrations, AT-SPI, KDE/GStreamer/PipeWire
+  backends, OpenRC service scripts and similar runtime pieces.
+- Perl is added to `base-devel` and to packages that ship Perl scripts;
+  `kitty`'s `apk` probe is resolved against the closure, `kio-fuse`'s
+  post-install `modprobe` is dropped, and `iso-codes-lang` (broken upstream) is
+  excluded.
 - `kio5` excludes its duplicate `kcm_trash.desktop` entry in favour of the
   Qt6 `kio-extras` entry.
-- Alpine `apk`-only upgrade notices and `busybox --install` removal hooks are
-  removed.
+- Alpine `apk`-only upgrade notices are neutralised.
 - `[external.*]` entries fetch, checksum and repackage `linux-arch`,
   `linux-arch-headers`, `vsx-kernel` and `vsx-kernel-headers`: moving module
   trees, generating `modules.dep`, writing `kernel-suffix`, installing
@@ -237,24 +265,36 @@ without downloading.
 
 ## Verification
 
-The current build has been tested with:
+The current build (1057 packages) has been tested with:
 
-- Clean `pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware`
-  installations (180 packages) with no scriptlet/file-conflict errors and a
-  generated `/boot/initramfs-lts`.
-- Clean musl Xfce `pacstrap` installations with:
-  - Arch kernel + dinit (606 packages), generating `/boot/vmlinuz-arch` and
+- A clean `pacstrap` of all 1057 repository packages into one target: no
+  file conflicts or scriptlet failures, all applicable translated trigger
+  hooks (including ca-certificates) ran, and initramfs images were generated
+  for the LTS, Arch and VSX kernels.
+- A clean minimal `pacstrap -C config/pacman.conf -G -M /mnt base linux
+  linux-firmware` (208 packages), generating `/boot/initramfs-lts`, and a
+  QEMU/KVM boot to a writable root and serial root shell.
+- Clean musl Xfce installations and QEMU/KVM boots:
+  - Arch kernel + dinit (631 packages), generating `/boot/vmlinuz-arch` and
     `/boot/initramfs-arch`;
-  - VSX kernel + runit (605 packages), generating `/boot/vmlinuz-vsx` and
-    `/boot/initramfs-vsx`;
-  - Arch kernel + OpenRC minimal install (196 packages).
-- QEMU/KVM boots of all three kernels/inits above: Alpine initramfs mounts
-  and remounts root read-write; OpenRC, dinit and runit start their services;
-  serial root login works; root can write files; `dinitctl list` reports boot,
-  core, udevd, gettys, dbus, elogind, networkmanager, power-profiles-daemon,
-  sddm and alsa started (Xorg/SDDM greeter started on the full Arch+dinit
-  target); `/etc/vimusl-init` selects the intended init; `poweroff` shuts QEMU
-  down cleanly.
+  - Arch kernel + OpenRC (628 packages);
+  - Arch kernel + runit (630 packages).
+  In all three, LightDM, Xorg, the `lightdm-gtk-greeter`, accounts-daemon and
+  seatd start, the greeter connects and prompts for authentication, and no
+  elogind daemon or SDDM is installed.  GLib schemas, MIME, icon, font,
+  pixbuf and CA-certificate caches are generated by the translated triggers.
+- KDE Plasma 6 installations and QEMU/KVM boots:
+  - Arch kernel + OpenRC (972 packages);
+  - Arch kernel + dinit (974 packages).
+  Both start D-Bus, `elogind` (`org.freedesktop.login1` is present), SDDM and
+  the kwin_wayland/`sddm-greeter-qt6` greeter; `/var/lib/sddm` and the D-Bus
+  launch helper have their expected ownership on a real root install.
+- A full CLI sanity scan of all packages: no unresolved dependencies, no
+  missing `NEEDED` shared libraries, no glibc interpreters or `NEEDED` libs,
+  no duplicate file ownership, no broken symlinks, no `.INSTALL` syntax errors,
+  and all shared objects are musl (`/lib/ld-musl-x86_64.so.1`).  The only
+  shebang findings are optional/non-target files (fish/zsh and Android shell
+  integration scripts, pacman bash config hints and Perl-internal scripts).
 - Out-of-tree module builds against both `/lib/modules/7.3.11-arch1-2/build`
   and `/lib/modules/7.3.8-vsx/build` using the target's musl GCC, including
   objtool/BTF processing, produce valid `.ko` files.
@@ -263,9 +303,10 @@ The current build has been tested with:
   initramfs with `mkinitcpio -P`, and verifies the modules and root filesystem
   driver in the generated archive.
 - Earlier verification of the installer's chroot setup (users/passwords,
-  locale/hostname/timezone/release identity, SDDM config), GRUB/Limine
-  placeholders for LTS, and full Xfce OpenRC boot remains applicable; the
-  OpenRC path is preserved with `/sbin/init` dispatching back to BusyBox init.
+  locale/hostname/timezone/release identity, SDDM/LightDM configuration),
+  GRUB/Limine placeholders for LTS, and the base OpenRC path remains
+  applicable; the OpenRC path is preserved with `/sbin/init` dispatching back
+  to BusyBox init.
 
 ## Publishing release assets
 
@@ -296,6 +337,14 @@ Remove any stale assets from the release that are no longer present in
 - systemd is not available on the musl path.  The default `base` meta package
   still installs the OpenRC stack; selecting dinit or runit adds the matching
   init integration package and switches `/etc/vimusl-init`.
+- Xfce no longer installs the elogind daemon, but Alpine's `libseat` links
+  `libelogind.so.0`, so `libelogind` stays in the Xfce closure as a library
+  dependency.  KDE Plasma 6 Wayland, SDDM and kscreenlocker require a logind
+  provider; KWin in Alpine has no libseat backend, so KDE intentionally keeps
+  `elogind` and SDDM.
+- Alpine's `iso-codes-lang` package is broken upstream (it currently contains
+  only 465 dangling `.mo` symlinks and no translation files), so it is excluded
+  from the repository; KDE's `ki18n` works without those missing translations.
 - External kernel headers are repackaged from Arch/VSX packages; their
   glibc-built host tools are replaced with Alpine's musl-built tools.  Building
-  out-of-tree modules also requires `base-devel` (GCC/make) in the target.
+  out-of-tree modules also requires `base-devel` (GCC/make/Perl) in the target.

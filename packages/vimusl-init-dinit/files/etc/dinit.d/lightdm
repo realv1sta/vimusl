@@ -1,0 +1,6 @@
+type = process
+command = /usr/lib/vimusl/dinit/lightdm
+depends-on = dbus
+depends-on = localmount
+restart = true
+smooth-recovery = true

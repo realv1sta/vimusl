@@ -1,0 +1,5 @@
+type = process
+command = /usr/lib/vimusl/dinit/seatd
+depends-on = pseudofs
+restart = true
+smooth-recovery = true

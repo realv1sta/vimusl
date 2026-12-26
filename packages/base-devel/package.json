@@ -8,7 +8,8 @@
   ],
   "arch": "any",
   "depends": [
-    "build-base"
+    "build-base",
+    "perl"
   ],
   "provides": [
     "vimusl-base-devel"
