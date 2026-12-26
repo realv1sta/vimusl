@@ -225,7 +225,8 @@ pacman databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS` and 53 extra packages
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 53 extra packages
+  and `vimusl-packages.tar` (a single-request cache bundle of all packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 
 Alpine packages are cached under `.cache/` and repackaging is incremental.
@@ -345,6 +346,12 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 `v1-extra` (using `gh release upload --clobber` or the API one file at a time so
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
+
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of every
+package (currently about 1.94 GB, under GitHub's 2 GiB per-asset limit).  The
+installer downloads this once, extracts it into `/mnt/var/cache/pacman/pkg`,
+and then `pacstrap` only fetches the small repository databases — avoiding
+GitHub's HTTP 429 rate limit on large bursts of individual release downloads.
 
 ## Limitations
 

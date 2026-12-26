@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import tomllib
 from pathlib import Path
@@ -50,9 +51,7 @@ def copy_asset(src: Path, dst: Path) -> None:
 
 def write_sums(directory: Path) -> None:
     files = sorted(p.name for p in directory.iterdir()
-                   if p.is_file() and (p.name.endswith(".pkg.tar.zst")
-                                       or p.name in ("vimusl.db", "vimusl.files",
-                                                     "vimusl-extra.db", "vimusl-extra.files")))
+                   if p.is_file() and p.name != "SHA256SUMS")
     lines = [f"{sha256(directory / name)}  {name}" for name in files]
     (directory / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
@@ -124,10 +123,24 @@ def main() -> int:
             copy_asset(repo / all_packages[name].name, extra_dir / all_packages[name].name)
         copy_asset(extra_db, extra_dir / "vimusl-extra.db")
         copy_asset(extra_files, extra_dir / "vimusl-extra.files")
+        # One-request cache bundle for the installer.  GitHub rate-limits large
+        # bursts of anonymous release-asset downloads (HTTP 429); extracting
+        # this tarball into /var/cache/pacman/pkg avoids per-package downloads.
+        bundle = extra_dir / "vimusl-packages.tar"
+        with tarfile.open(bundle, "w", format=tarfile.GNU_FORMAT) as tf:
+            for name in sorted(all_packages):
+                p = repo / all_packages[name].name
+                ti = tf.gettarinfo(str(p), arcname=p.name)
+                ti.uid = ti.gid = 0
+                ti.uname = ti.gname = "root"
+                ti.mode = 0o644
+                with open(p, "rb") as fh:
+                    tf.addfile(ti, fh)
+        print(f"cache bundle: {bundle} ({bundle.stat().st_size} bytes)", flush=True)
         write_sums(extra_dir)
 
     print(f"primary: {len(primary)} packages + 3 metadata = {len(primary) + 3} assets in {full}")
-    print(f"extra:   {len(extra)} packages + 3 metadata = {len(extra) + 3} assets in {ROOT / 'repo' / 'release-extra'}")
+    print(f"extra:   {len(extra)} packages + db/files + cache bundle + SHA256SUMS = {len(list((ROOT / 'repo' / 'release-extra').iterdir()))} assets in {ROOT / 'repo' / 'release-extra'}")
     return 0
 
 
