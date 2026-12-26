@@ -24,10 +24,32 @@ _visnux_default_shell_post() {
     fi
 }
 
+# Display managers (SDDM Wayland in particular) need tty1 and must wait for
+# elogind.  Free tty1 from getty and make OpenRC's sddm service depend on
+# elogind when a display manager is installed.
+_visnux_display_manager_post() {
+    if [ ! -x /usr/bin/sddm ] && [ ! -x /usr/bin/lightdm ]; then
+        return 0
+    fi
+    if [ -f /etc/inittab ] && grep -q '^tty1::respawn:/sbin/getty' /etc/inittab; then
+        sed -i 's|^tty1::respawn:/sbin/getty|#tty1::respawn:/sbin/getty|' /etc/inittab
+    fi
+    if [ -L /etc/runit/runsvdir/default/getty-tty1 ]; then
+        rm -f /etc/runit/runsvdir/default/getty-tty1
+    fi
+    if [ -f /etc/dinit.d/gettys ]; then
+        sed -i '/^depends-on[[:space:]]*=[[:space:]]*getty@tty1$/d' /etc/dinit.d/gettys
+    fi
+    if [ -f /etc/init.d/sddm ] && ! grep -q 'need .*elogind' /etc/init.d/sddm; then
+        sed -i 's/need dbus localmount/need dbus localmount elogind/' /etc/init.d/sddm
+    fi
+}
+
 _visnux_post() {
     _visnux_environment_post
     _visnux_default_shell_post
     _visnux_grub_post
+    _visnux_display_manager_post
 }
 
 # Brand GRUB as Visnux Linux instead of the default "<distro>, with Linux <kernel>"

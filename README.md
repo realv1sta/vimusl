@@ -70,6 +70,11 @@ Additional notes:
   `virt-manager`), and KDE utilities (`okular`, `gwenview`, `ark`,
   `spectacle`, `kdeconnect`).  Install them with the normal repository
   command, for example `sudo pacman -S firefox neovim docker`.
+- Display managers get a clean tty1: the musl installer and the
+  `vimusl-release` upgrade hook comment out the `/etc/inittab` tty1 getty,
+  drop runit/dinit tty1 getty wiring when a desktop is installed, and make the
+  OpenRC SDDM service wait for `elogind`.  This avoids SDDM occasionally
+  falling back to a text `login:` prompt on boot.
 - GRUB entries are titled simply `Visnux Linux`: the installer sets
   `GRUB_DISTRIBUTOR="Visnux Linux"`, disables submenus/recovery, and rewrites
   generated `<distro>, with Linux <kernel>` entries; the package upgrade hook

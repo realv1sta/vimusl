@@ -1,6 +1,6 @@
 {
   "name": "vimusl-release",
-  "version": "1-6",
+  "version": "1-7",
   "desc": "Visnux Linux (musl) release identity, pacman repository configuration, default OpenRC runlevels and shell prompt defaults",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

@@ -577,6 +577,18 @@ drop_functions = ["post_install", "post_upgrade"]
 drop_functions = ["post_upgrade"]
 
 
+[overrides.sddm-openrc.file_appends]
+# SDDM must not race elogind during boot; otherwise the greeter can fail to
+# acquire tty1 or logind and the system drops back to a text login prompt.
+"etc/init.d/sddm" = """
+# vimusl: wait for elogind before starting SDDM.
+depend() {
+    provide display-manager
+    need dbus elogind localmount
+}
+"""
+
+
 [extra_packages]
 # Additional daily-driver applications.  These and their unique Alpine
 # dependencies are published in the v1-extra repository, outside the primary
