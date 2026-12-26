@@ -41,8 +41,7 @@
     "maim",
     "pavucontrol",
     "nano",
-    "sudo",
-    "musl-locales"
+    "sudo"
   ],
   "symlinks": {
     "etc/dinit.d/desktop.d/dbus": "../dbus",

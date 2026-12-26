@@ -89,7 +89,7 @@ fi
 keep_scripts = false
 # Alpine's trigger runs busybox --install, which vimusl intentionally avoids.
 drop_triggers = true
-add_depends = ["bash", "alpine-baselayout-data", "ssl_client"]
+add_depends = ["bash", "alpine-baselayout-data"]
 
 [overrides.busybox.add_symlinks]
 "bin/sh" = "/bin/busybox"
@@ -394,20 +394,19 @@ add_depends = ["perl"]
 
 [overrides.vpnc]
 # usr/bin/pcf2vpnc is a Perl script.
-add_depends = ["perl", "vpnc-openrc"]
+add_depends = ["perl"]
 
 # Install_if satellite packages from Alpine that provide required runtime
-# pieces (D-Bus activation helper, split utilities, backend plugins, OpenRC
-# service scripts).  Pacman has no install_if, so wire the ones needed by the
-# installed package sets explicitly.
+# pieces.  Pacman has no install_if, so wire the essential ones explicitly.
+# Optional satellites are intentionally omitted to keep the repository within
+# GitHub's 1000-asset limit per release (997 packages + database/checksums).
 [overrides.dbus]
 add_depends = ["dbus-daemon-launch-helper"]
 
 [overrides.util-linux]
-add_depends = [
-    "agetty", "cfdisk", "findmnt", "flock", "fstrim", "hexdump", "logger",
-    "losetup", "lscpu", "partx", "setpriv", "sfdisk", "uuidgen", "wipefs",
-]
+# `logger` is used by the seatd OpenRC service; the other split tools are
+# optional for the installer/desktop closures.
+add_depends = ["logger"]
 
 [overrides.kitty]
 add_depends = ["kitty-x11", "kitty-wayland"]
@@ -423,77 +422,10 @@ drop_functions = ["post_install"]
 # package; ki18n works without the nonexistent translations.
 remove_depends = ["iso-codes-lang"]
 
-[overrides.at-spi2-core-libs]
-add_depends = ["at-spi2-core"]
-
-[overrides.git]
-add_depends = ["git-init-template", "git-perl"]
-
-[overrides.breeze]
-add_depends = ["breeze-cursors", "breeze-wallpapers"]
-
-[overrides.kcoreaddons]
-add_depends = ["kde-default-icon-theme"]
-
-[overrides.gstreamer]
-add_depends = ["gstreamer-ptp-helper"]
-
-[overrides.pipewire]
-add_depends = ["gst-plugin-pipewire"]
-
-[overrides.qt6-qtmultimedia]
-add_depends = ["qt6-qtmultimedia-ffmpeg"]
-
-[overrides.enchant2-libs]
-add_depends = ["enchant2-hunspell"]
-
-[overrides.vips]
-add_depends = ["vips-jxl", "vips-poppler"]
-
-[overrides.polkit]
-add_depends = ["polkit-openrc"]
-
-[overrides.udisks2]
-add_depends = ["udisks2-openrc"]
-
-[overrides.xdg-desktop-portal]
-add_depends = ["xdg-desktop-portal-openrc", "xdg-document-portal"]
-
-[overrides.fprintd]
-add_depends = ["fprintd-pam"]
-
-[overrides.gnome-keyring]
-add_depends = ["gnome-keyring-pam", "gnome-keyring-openrc"]
-
-[overrides.bluez]
-add_depends = ["bluez-openrc"]
-
-[overrides.avahi]
-add_depends = ["avahi-openrc"]
-
-[overrides.openconnect]
-add_depends = ["openconnect-openrc"]
-
-[overrides.smartmontools]
-add_depends = ["smartmontools-openrc"]
-
-[overrides.fuse-common]
-add_depends = ["fuse-openrc"]
-
-[overrides.wpa_supplicant]
-add_depends = ["wpa_supplicant-openrc"]
-
-[overrides.ifupdown-ng]
-add_depends = ["ifupdown-ng-iproute2", "ifupdown-ng-wifi"]
-
-[overrides.xmlsec]
-add_depends = ["xmlsec-nss"]
-
-[overrides.re2]
-add_depends = ["py3-re2"]
-
-[overrides.libcanberra]
-add_depends = ["libcanberra-gstreamer"]
-
-[overrides.ibus]
-add_depends = ["ibus-gtk3", "ibus-gtk4"]
+[overrides.limine]
+# Keep only the x86_64 disk/USB boot pieces; drop cross-architecture EFI
+# binaries and CD/PXE images to stay within the release asset limit.
+remove_depends = [
+    "limine-bios-cd", "limine-bios-pxe", "limine-efi-aarch64", "limine-efi-cd",
+    "limine-efi-loongarch64", "limine-efi-riscv64", "limine-efi-x86",
+]
