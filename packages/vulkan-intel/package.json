@@ -1,0 +1,16 @@
+{
+  "name": "vulkan-intel",
+  "version": "1-1",
+  "desc": "Mesa Vulkan driver for Intel (Arch-compatible name for Alpine mesa-vulkan-intel)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "mesa-vulkan-intel"
+  ],
+  "provides": [
+    "vimusl-vulkan-intel"
+  ]
+}

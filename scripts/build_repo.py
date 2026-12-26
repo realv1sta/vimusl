@@ -277,6 +277,8 @@ class Resolver:
         self.custom = custom
         self.config = config
         self.virtuals: dict[str, str] = dict(config.get("virtuals", {}))
+        self.alpine_aliases: dict[str, str] = dict(config.get("alpine_aliases", {}))
+        self.provider_preferences: dict[str, str] = dict(config.get("provider_preferences", {}))
         self.overrides: dict[str, dict[str, Any]] = dict(config.get("overrides", {}))
         self.custom_providers: dict[str, list[str]] = defaultdict(list)
         for cname, cpkg in custom.items():
@@ -307,13 +309,27 @@ class Resolver:
         # Prefer a custom package that provides this name/virtual.
         if key in self.custom_providers:
             return ResolvedDep("custom", sorted(self.custom_providers[key])[0], raw_token)
+        if key in self.alpine_aliases:
+            alias = self.alpine_aliases[key]
+            if alias in self.custom:
+                return ResolvedDep("custom", alias, raw_token)
+            if alias in self.index.packages:
+                return ResolvedDep("alpine", alias, raw_token)
+            raise RuntimeError(f"alpine_aliases maps {key!r} to unknown package {alias!r}")
         if key in self.index.packages:
             return ResolvedDep("alpine", key, raw_token)
         cands = self.index.candidates(key)
         if not cands:
             raise RuntimeError(f"cannot resolve dependency {raw_token!r} required by {requester}")
-        # Prefer a provider already selected, then APK provider_priority.
-        chosen = next((c for c in cands if c.name in self.selected), cands[0])
+        # A configured provider preference overrides APK provider priority.
+        forced = self.provider_preferences.get(key)
+        if forced:
+            chosen = next((c for c in cands if c.name == forced), None)
+            if chosen is None:
+                raise RuntimeError(f"provider_preferences maps {key!r} to unavailable package {forced!r}")
+        else:
+            # Prefer a provider already selected, then APK provider_priority.
+            chosen = next((c for c in cands if c.name in self.selected), cands[0])
         if len(cands) > 1:
             self.ambiguous.append({"requester": requester, "dep": raw_token, "chosen": chosen.name,
                                    "candidates": [c.name for c in cands[:8]]})
@@ -987,13 +1003,17 @@ def download_apks(closure: Closure, cache: Path, jobs: int, offline: bool) -> di
     return result
 
 
-def state_hash(pkg: ApkPackage, ov: dict[str, Any]) -> str:
+def state_hash(pkg: ApkPackage, ov: dict[str, Any], deps: list[str]) -> str:
     h = hashlib.sha256()
     h.update(f"script-v{SCRIPT_VERSION}".encode())
     h.update(pkg.name.encode())
     h.update(pkg.version.encode())
     h.update(pkg.repo.encode())
     h.update(json.dumps(ov, sort_keys=True, default=str).encode())
+    # Resolved dependency names are embedded in .PKGINFO, so alias and provider
+    # preference changes must invalidate the cached repack even when the
+    # upstream package itself did not change.
+    h.update(json.dumps(deps).encode())
     return h.hexdigest()
 
 
@@ -1054,7 +1074,7 @@ def build_repo(args: argparse.Namespace) -> int:
         arch = {"noarch": "any", "x86_64": "x86_64"}.get(pkg.fields.get("A", "x86_64"), pkg.fields.get("A", "x86_64"))
         fname = pkg_filename(pkg.name, epoch, pkgver, pkgrel, arch)
         mtime = int(pkg.fields.get("t", "") or default_mtime)
-        sh = state_hash(pkg, ov)
+        sh = state_hash(pkg, ov, closure.deps.get(f"alpine:{pkg.name}", []))
         cached_pkg = pkg_cache / fname
         up_to_date = (
             cached_pkg.exists() and state.get(pkg.name, {}).get("hash") == sh

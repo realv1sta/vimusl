@@ -2,7 +2,8 @@
 
 `vimusl` is a pacman repository for a musl-based Linux system.  It is designed
 to be usable with the real `pacstrap` from `arch-install-scripts` and provides
-the installer meta packages `base`, `linux` and `linux-firmware`.
+the installer meta packages `base`, `linux` and `linux-firmware`, along with
+desktop, bootloader and GPU compatibility packages for the Visnux installer.
 
 Repository URL:
 
@@ -16,16 +17,24 @@ https://github.com/realv1sta/vimusl/releases/latest/download
 of Arch's glibc packages for musl is out of scope for this repository.
 
 Instead, `vimusl` repackages **Alpine Linux edge x86_64 musl binary packages**
-into Arch-format `.pkg.tar.zst` packages, and adds a few custom packages that
-provide Arch-like names and configuration:
+into Arch-format `.pkg.tar.zst` packages, and adds custom packages that provide
+Arch-like names, meta package closures and configuration:
 
 | Package | Purpose |
 | --- | --- |
-| `base` | Meta package for the minimal installer userland |
-| `linux` | Meta package that installs the LTS kernel, modules, initramfs tooling and firmware |
-| `linux-firmware` | Curated meta package for the Linux firmware blobs |
-| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, `os-release`, motd and OpenRC runlevel links |
+| `base` | Meta package for the minimal musl userland, including `git`, `sudo`, `tzdata` and `kbd-bkeymaps` |
+| `base-devel` | Build toolchain meta package over Alpine `build-base` |
+| `linux` | Meta package installing the LTS kernel, headers, modules, initramfs tooling and firmware |
+| `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
+| `vimusl-release` | `/etc/pacman.conf`, mirrorlist, release identity, motd and default OpenRC runlevel links |
 | `vimusl-initramfs` | pacman hook, `vimusl-mkinitfs-trigger` and an `mkinitcpio` compatibility shim backed by Alpine `mkinitfs` |
+| `vimusl-bootloaders` | Bootloader closure: `grub`, `efibootmgr`, `os-prober` and `limine` |
+| `vimusl-desktop-base` | Common desktop runtime: udev, D-Bus, elogind, SDDM, NetworkManager, PipeWire, Xorg and desktop tools |
+| `plasma`, `vimusl-desktop-kde` | KDE Plasma 6 (Alpine Plasma + elogind integration), Konsole and Dolphin |
+| `vimusl-desktop-xfce` | Xfce 4 desktop closure with Xorg, Xfce components and Tumbler |
+| `vimusl-gpu`, `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` | GPU/Mesa/Vulkan/VA-API closure and Arch-compatible Vulkan package names |
+| `xorg-xinit`, `xorg-xrandr` | Arch-compatible wrappers for Alpine `xinit` and `xrandr` |
+| `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
 
 The resulting system uses an Alpine musl userland (BusyBox, OpenRC, Alpine
 `musl`, Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`.  There is
@@ -33,12 +42,17 @@ no glibc and no second repository enabled in the target's `/etc/pacman.conf`.
 
 Additional notes:
 
-- The repository is curated: it contains only the dependency closure needed for
-  `base`, `linux` and `linux-firmware` (about 172 packages), not all of Arch or
-  Alpine.
+- The repository is curated: it contains only the dependency closure needed
+  for the minimal install and the Visnux KDE Plasma / Xfce desktop,
+  bootloader and GPU selections (currently 974 packages, about 1.5 GiB), not
+  all of Arch or Alpine.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
-- No bootloader package is included.  Configure your bootloader (or use direct
-  kernel boot) with `/boot/vmlinuz-lts` and `/boot/initramfs-lts`.
+- `base` does not install a bootloader; bootloader packages (`grub`,
+  `grub-efi`, `grub-bios`, `limine`, `efibootmgr`, `os-prober`) are available
+  through `vimusl-bootloaders` and the installer's bootloader selection.
+- The musl path is OpenRC-only.  systemd, runit and dinit are glibc/Artix
+  paths; rEFInd and proprietary NVIDIA drivers are not available in Alpine's
+  musl repositories.
 
 ## Using with pacstrap
 
@@ -47,6 +61,16 @@ filesystem at `/mnt` and run:
 
 ```sh
 pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware
+```
+
+For a desktop install, the Visnux installer adds the matching desktop,
+bootloader and GPU packages, for example:
+
+```sh
+pacstrap -C /tmp/visnux-vimusl.conf -G -M /mnt \
+  base base-devel linux linux-headers linux-firmware sof-firmware \
+  grub efibootmgr os-prober vimusl-bootloaders vimusl-desktop-base \
+  mesa vulkan-radeon vulkan-intel vimusl-desktop-xfce
 ```
 
 - `-C config/pacman.conf` makes the host `pacman` use the `vimusl` repository.
@@ -62,11 +86,14 @@ After installation, the target has:
   `/bin/hostname`, `/sbin/hwclock`, `/bin/lsblk` and the usual installer tools
 - `/boot/vmlinuz-lts` and a generated `/boot/initramfs-lts`
 - OpenRC enabled with `sysinit`, `boot` and `shutdown` services; `tty1`-`tty6`
-  gettys from `/etc/inittab`
+  gettys from `/etc/inittab`.  The Visnux installer switches the target from
+  BusyBox mdev to udev and enables `dbus`, `elogind`, `networkmanager`, `sddm`,
+  `power-profiles-daemon`, `alsa`, `cgroups` and `udev-postmount`.
 
 To use a local checkout of the repository instead of GitHub Releases, set
 `Server = file:///path/to/vimusl/repo/x86_64` in a copy of
-`tests/local-pacman.conf`.
+`tests/local-pacman.conf`.  The installer accepts `VISNUX_VIMUSL_SERVER` to
+override the repository URL.
 
 ## Initramfs
 
@@ -85,7 +112,10 @@ mkinitcpio -p linux
 mkinitcpio -g /boot/initramfs-lts -k /boot/vmlinuz-lts
 ```
 
-It maps these common invocations to `mkinitfs`.
+It maps these common invocations to `mkinitfs`.  The musl boot finalization
+step verifies that the initramfs contains `modules.dep` for the installed
+kernel and that the root filesystem driver is present in the initramfs or
+built into the kernel.
 
 ## Building the repository
 
@@ -109,14 +139,21 @@ without downloading.
 
 `build.toml` contains the package overrides:
 
-- `busybox` gets a curated applet symlink set and a private helper applet path
-  instead of `busybox --install`.
+- `busybox` gets a curated applet symlink set (including `sbin/loadkmap` and
+  `bin/dumpkmap`) and a private helper applet path instead of
+  `busybox --install`.
 - `bash` depends on no BusyBox package and BusyBox depends on `bash`, so
   `/usr/bin/bash` exists before libalpm runs any package scriptlet during a
   fresh `pacstrap` transaction.
 - `pacman` excludes Alpine's `/etc/pacman.conf`; its libalpm scriptlet shell
   is patched to `/bin/sh` so target-side scriptlets also work without relying
   on a specific shell.
+- `grub` pulls in `grub-efi` and `grub-bios` module sets; `mesa` pulls in the
+  DRI/EGL/GBM/GL/GLES and software Vulkan drivers.
+- `polkit` is aliased to `polkit-elogind`; `icu-data` prefers `icu-data-full`
+  so Qt and KDE do not pull conflicting ICU data variants.
+- `kio5` excludes its duplicate `kcm_trash.desktop` entry in favour of the
+  Qt6 `kio-extras` entry.
 - Alpine `apk`-only upgrade notices and `busybox --install` removal hooks are
   removed.
 
@@ -124,21 +161,32 @@ without downloading.
 
 The current build has been tested with:
 
-- Clean `pacstrap -C /path/to/pacman.conf -G -M /mnt base linux linux-firmware`
-  installations with 172 packages, no scriptlet/file-conflict errors, the
-  target's own `/etc/pacman.conf` and mirrorlist, `/etc/os-release`, motd, and
-  a generated `/boot/initramfs-lts`.  One install used a local file repository
-  and another downloaded every package from the published GitHub Releases URL
-  with an empty pacman cache.
-- Chroot checks for `bash`, `sh`, `login`, `su`, `mount`, `mkinitcpio` and
-  target-side `pacman -Sy` plus package reinstall (including the `busybox`
-  package scriptlet) against a local HTTP mirror.
-- A QEMU/KVM boot of the installed disk image using `/boot/vmlinuz-lts` and
-  `/boot/initramfs-lts`: the initramfs mounts and remounts the root filesystem
-  read-write, OpenRC starts its sysinit/boot services (mdev, modules, sysctl,
-  hostname, loopback, syslog, seedrng), root login over serial works, mounting
-  a tmpfs and writing to `/` work, `pacman -Q` reports 172 packages, and a
-  normal `poweroff` shuts QEMU down cleanly.
+- Clean `pacstrap -C config/pacman.conf -G -M /mnt base linux linux-firmware`
+  installations (178 packages) with no scriptlet/file-conflict errors and a
+  generated `/boot/initramfs-lts`.
+- A clean musl Xfce `pacstrap` installation (598 packages) followed by the
+  installer's chroot setup script: user/group/password creation, `C.UTF-8`
+  locale config, hostname/hosts, timezone, release identity, skeleton files,
+  SDDM X11 config, OpenRC udev/system service runlevels and initramfs
+  regeneration all succeed.
+- A clean musl KDE Plasma `pacstrap` installation (907 packages) followed by
+  the installer's chroot setup script: Plasma packages and Wayland session
+  files verified, SDDM Wayland configuration in place and initramfs regenerated.
+- Chroot tests for GRUB and Limine bootloader finalization: Limine installs
+  `BOOTX64.EFI`/`limine.conf` with `/boot/vmlinuz-lts`, `/boot/initramfs-lts`
+  and optional Windows entry; GRUB's Alpine `10_linux` script discovers the LTS
+  kernel, generates entries referencing `vmlinuz-lts` and `initramfs-lts`, and
+  passes the finalization checks.
+- A QEMU/KVM boot of the installed Xfce musl target: the Alpine initramfs
+  mounts and remounts the root filesystem read-write, OpenRC starts all
+  configured sysinit/boot/default services (sysfs, devfs, udev,
+  udev-trigger, udev-settle, modules, hwclock, root, localmount, loadkmap,
+  sysctl, hostname, seedrng, bootmisc, syslog, loopback, klogd, machine-id,
+  dbus, networkmanager, alsa, cgroups, udev-postmount,
+  power-profiles-daemon, elogind, sddm), root login over serial works,
+  hostname and `/etc/os-release` are correct, writing to `/` and mounting a
+  tmpfs work, `pacman -Q` reports 598 packages, and `poweroff` shuts QEMU down
+  cleanly.
 
 ## Publishing release assets
 
@@ -148,9 +196,11 @@ latest release assets must be named exactly `vimusl.db`, `vimusl.files`,
 
 ```sh
 (cd repo/release && sha256sum *.pkg.tar.zst vimusl.db vimusl.files > SHA256SUMS)
-gh release create v1 --repo realv1sta/vimusl --title "vimusl v1" --notes "..."
-gh release upload v1 --repo realv1sta/vimusl repo/release/*
+gh release upload v1 --repo realv1sta/vimusl --clobber repo/release/*
 ```
+
+Remove any stale assets from the release that are no longer present in
+`repo/release/` so the release does not retain old package versions.
 
 ## Limitations
 
@@ -160,4 +210,7 @@ gh release upload v1 --repo realv1sta/vimusl repo/release/*
   (`linux-lts`, `linux-firmware-*`, etc.).
 - Only the curated dependency closure is available from the repository.
 - Packages are unsigned; verify release checksums out-of-band if needed.
-- No bootloader is installed by `base`.
+- `base` does not install a bootloader.
+- The musl path uses Alpine `mkinitfs`; its default features cover ext4, SATA,
+  NVMe, virtio, USB, MMC and RAID.  Other root filesystems require adapting
+  `/etc/mkinitfs/mkinitfs.conf` in the target.

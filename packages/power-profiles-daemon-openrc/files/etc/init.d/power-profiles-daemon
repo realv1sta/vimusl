@@ -1,0 +1,10 @@
+#!/sbin/openrc-run
+# OpenRC service for power-profiles-daemon (vimusl compatibility package).
+description="Power Profiles daemon"
+supervisor=supervise-daemon
+command=/usr/libexec/power-profiles-daemon
+
+depend() {
+    need dbus
+    after dbus
+}

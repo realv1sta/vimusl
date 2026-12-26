@@ -55,7 +55,11 @@
     "dmesg",
     "lsblk",
     "util-linux-misc",
-    "util-linux-login"
+    "util-linux-login",
+    "git",
+    "sudo",
+    "tzdata",
+    "kbd-bkeymaps"
   ],
   "provides": [
     "vimusl-base"

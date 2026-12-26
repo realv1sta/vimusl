@@ -1,0 +1,16 @@
+{
+  "name": "vulkan-radeon",
+  "version": "1-1",
+  "desc": "Mesa Vulkan driver for AMD/Radeon (Arch-compatible name for Alpine mesa-vulkan-ati)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "mesa-vulkan-ati"
+  ],
+  "provides": [
+    "vimusl-vulkan-radeon"
+  ]
+}

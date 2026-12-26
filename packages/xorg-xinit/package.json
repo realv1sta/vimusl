@@ -1,0 +1,16 @@
+{
+  "name": "xorg-xinit",
+  "version": "1-1",
+  "desc": "Xorg xinit launcher (Arch-compatible package name for Alpine xinit)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "xinit"
+  ],
+  "provides": [
+    "vimusl-xorg-xinit"
+  ]
+}

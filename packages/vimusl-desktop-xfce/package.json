@@ -1,0 +1,33 @@
+{
+  "name": "vimusl-desktop-xfce",
+  "version": "1-1",
+  "desc": "Xfce 4 desktop package set for vimusl (Xorg + Xfce components used by the Visnux installer)",
+  "url": "https://github.com/realv1sta/visnux",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "xorg-server",
+    "xorg-xinit",
+    "xorg-xrandr",
+    "xf86-input-libinput",
+    "mesa",
+    "xfce4-session",
+    "xfce4-panel",
+    "xfce4-settings",
+    "xfdesktop",
+    "xfwm4",
+    "thunar",
+    "thunar-volman",
+    "tumbler",
+    "xfconf",
+    "exo",
+    "garcon",
+    "xfce4-appfinder",
+    "xfce4-terminal",
+    "xfce4-power-manager",
+    "xfce4-whiskermenu-plugin",
+    "xfce4-pulseaudio-plugin"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "vimusl-gpu",
+  "version": "1-1",
+  "desc": "GPU driver package set for vimusl (Mesa, Vulkan, VA-API and Xorg DDX drivers available for musl)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "mesa",
+    "vulkan-radeon",
+    "vulkan-intel",
+    "vulkan-nouveau",
+    "intel-media-driver",
+    "mesa-vulkan-swrast",
+    "mesa-va-gallium"
+  ]
+}

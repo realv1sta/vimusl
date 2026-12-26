@@ -1,0 +1,17 @@
+{
+  "name": "plasma",
+  "version": "1-1",
+  "desc": "KDE Plasma desktop meta package for vimusl (Alpine Plasma 6 + elogind integration)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "plasma-desktop-meta",
+    "plasma-desktop-meta-elogind"
+  ],
+  "provides": [
+    "vimusl-plasma"
+  ]
+}

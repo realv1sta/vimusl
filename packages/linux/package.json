@@ -3,8 +3,18 @@
   "version": "1-1",
   "desc": "vimusl Linux kernel meta package (installs the musl-compatible LTS kernel, modules, initramfs tooling and firmware)",
   "url": "https://github.com/realv1sta/vimusl",
-  "license": ["GPL-2.0-only"],
+  "license": [
+    "GPL-2.0-only"
+  ],
   "arch": "any",
-  "depends": ["linux-lts", "linux-firmware", "mkinitfs", "vimusl-initramfs"],
-  "provides": ["vimusl-kernel"]
+  "depends": [
+    "linux-lts",
+    "linux-firmware",
+    "mkinitfs",
+    "vimusl-initramfs",
+    "linux-headers"
+  ],
+  "provides": [
+    "vimusl-kernel"
+  ]
 }

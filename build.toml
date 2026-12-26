@@ -18,6 +18,32 @@ repos = ["main", "community"]
 "initramfs-generator" = "vimusl-initramfs"
 "linux-firmware-any" = "linux-firmware"
 
+[alpine_aliases]
+# Use the elogind-linked polkit everywhere in the desktop closure.  Alpine
+# ships both ABI-compatible variants; installing both would conflict.
+"polkit" = "polkit-elogind"
+
+[provider_preferences]
+# Prefer the elogind-linked polkit shared libraries over the systemd/noelogind
+# defaults for the same ABI.
+"so:libpolkit-gobject-1.so.0" = "polkit-elogind-libs"
+"so:libpolkit-agent-1.so.0" = "polkit-elogind-libs"
+# Qt requires the full ICU data; icu-libs only asks for the virtual icu-data
+# and would otherwise pick the smaller en-only variant.  The two variants
+# ship the same icudt78l.dat path, so they cannot be installed together.
+"icu-data" = "icu-data-full"
+
+[overrides.grub]
+# Alpine splits platform modules out of the main grub package.  The Visnux
+# installer can install either UEFI or BIOS GRUB, so ship both module sets.
+add_depends = ["grub-efi", "grub-bios"]
+
+[overrides.mesa]
+# Alpine splits the DRI/Vulkan/EGL userspace drivers into subpackages.  The
+# Arch-style 'mesa' package is expected to provide the working software stack,
+# so pull in the common drivers and software fallbacks.
+add_depends = ["mesa-dri-gallium", "mesa-egl", "mesa-gbm", "mesa-gl", "mesa-gles", "mesa-vulkan-swrast"]
+
 [overrides.mkinitfs]
 # Alpine's mkinitfs depends on apk-tools for its diskless apkovl mode.  vimusl
 # uses pacman and does not ship apk-tools; normal root= boot and initramfs
@@ -65,7 +91,9 @@ add_depends = ["bash", "alpine-baselayout-data"]
 "bin/sh" = "/bin/busybox"
 "bin/ash" = "/bin/busybox"
 "bin/hostname" = "/bin/busybox"
+"bin/dumpkmap" = "/bin/busybox"
 "sbin/init" = "/bin/busybox"
+"sbin/loadkmap" = "/bin/busybox"
 "sbin/getty" = "/bin/busybox"
 "sbin/reboot" = "/bin/busybox"
 "sbin/poweroff" = "/bin/busybox"
@@ -143,6 +171,12 @@ post_upgrade = """
 [overrides.busybox-binsh]
 # /bin/sh is owned by the busybox package itself (see above).
 exclude_paths = ["bin/sh"]
+
+[overrides.kio5]
+# KDE Frameworks 6's kio-extras ships the current Qt6 kcm_trash.desktop;
+# Alpine's KF5 kio5 package ships the same path for kcmshell5.  The legacy
+# KF5 entry is pulled in alongside KDE 6, so keep only the Qt6 one.
+exclude_paths = ["usr/share/applications/kcm_trash.desktop"]
 
 [overrides.pacman]
 # vimusl-release owns /etc/pacman.conf and the mirrorlist so the target uses
