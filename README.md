@@ -26,7 +26,7 @@ Arch-like names, meta package closures and configuration:
 | `base-devel` | Build toolchain meta package over Alpine `build-base` |
 | `linux` | Meta package installing the Alpine LTS kernel (`linux-lts`), headers, modules, initramfs tooling and firmware |
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
-| `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-7), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
+| `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-8), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for the Linux firmware blobs (including `sof-firmware`) |
 | `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0`, the regular `[user@host cwd]$` prompt and GRUB `Visnux Linux` menu branding |
 | `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` |
@@ -370,7 +370,7 @@ The current build (1666 packages) has been tested with:
   package set, matches `kernel-suffix` to the selected image, regenerates
   initramfs with `mkinitcpio -P`, and verifies the modules and root filesystem
   driver in the generated archive.
-- VSX 7.3.8-7 was boot-tested with Xfce/dinit in QEMU: the rebuilt kernel
+- VSX 7.3.8-8 was boot-tested with Xfce/dinit in QEMU: the rebuilt kernel
   includes `CONFIG_DRM_BOCHS=y`, 607 modules, and the LightDM/Xorg greeter now
   starts under QEMU's bochs VGA; the ELOV headers package was stripped of
   glibc host tools and given the Alpine musl kernel tools.
