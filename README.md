@@ -50,7 +50,7 @@ Arch-like names, meta package closures and configuration:
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
 | `vimusl-gaming` | Optional gaming/emulation meta package: Lutris, RetroArch with curated libretro cores, Wine/winetricks, GameScope, MangoHud, vkBasalt, PCSX2, PPSSPP, Dolphin, PrismLauncher, ScummVM, DOSBox Staging and GameMode |
 | `vimusl-wm-hyprland`, `vimusl-wm-sway`, `vimusl-wm-classic` | Optional window-manager meta packages: Hyprland + Hyprland tools/portals, Sway + Sway tools/portals, and River/Wayfire/Labwc/i3/Openbox with bars and launchers |
-| `vimusl-desktop-cinnamon`, `vimusl-desktop-mate`, `vimusl-desktop-lxqt` | Optional desktop-environment meta packages with LightDM/elogind integration; `vimusl-lightdm` provides the shared LightDM config and OpenRC/dinit/runit service enablement |
+| `vimusl-desktop-cinnamon`, `vimusl-desktop-gnome`, `vimusl-desktop-mate`, `vimusl-desktop-lxqt` | Optional desktop-environment meta packages; Cinnamon/MATE/LXQt use LightDM/elogind via `vimusl-lightdm`, GNOME uses GDM via `gdm`/`gdm-openrc` |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, yellow trunk), presets, completions, man page and license |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
@@ -65,12 +65,12 @@ Additional notes:
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
   dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
-  window managers, Cinnamon/MATE/LXQt desktop environments, the experimental
-  NVIDIA driver stack and its private dependencies (960 packages total).
-  Altogether there are 1957 packages.  GitHub limits a release to 1,000
-  assets, so `v1` also carries its database/checksum files (1000 assets) and
+  window managers, Cinnamon/GNOME/MATE/LXQt desktop environments, the
+  experimental NVIDIA driver stack and its private dependencies (996 packages
+  total).  Altogether there are 1993 packages.  GitHub limits a release to
+  1,000 assets, so `v1` carries its database/checksum files (1000 assets) and
   `v1-extra` carries its database/files/checksum files and the installer cache
-  bundle (964 assets); both are configured in `config/pacman.conf` and the
+  bundle (1000 assets); both are configured in `config/pacman.conf` and the
   installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -143,11 +143,18 @@ Additional notes:
   with normal pacman commands, for example:
   `sudo pacman -S vimusl-gaming`, `sudo pacman -S vimusl-wm-hyprland`,
   `sudo pacman -S vimusl-wm-sway`, `sudo pacman -S vimusl-wm-classic`,
-  `sudo pacman -S vimusl-desktop-cinnamon`, `sudo pacman -S vimusl-desktop-mate`
-  or `sudo pacman -S vimusl-desktop-lxqt`.  Individual packages from each set
-  can also be installed directly.  The Cinnamon/MATE/LXQt metas depend on
-  `vimusl-lightdm`, which enables LightDM, elogind and seatd for OpenRC, dinit
-  and runit.
+  `sudo pacman -S vimusl-desktop-cinnamon`, `sudo pacman -S vimusl-desktop-gnome`,
+  `sudo pacman -S vimusl-desktop-mate` or `sudo pacman -S vimusl-desktop-lxqt`.
+  Individual packages from each set can also be installed directly.  All
+  desktop metas depend on `vimusl-desktop-base`, `vimusl-gpu`, `dbus-x11` and
+  `gnome-keyring`; Cinnamon/MATE/LXQt also depend on `vimusl-lightdm` (LightDM,
+  elogind and seatd for OpenRC, dinit and runit), while GNOME uses GDM
+  (`gdm`/`gdm-openrc`) and its install script enables GDM and disables
+  LightDM/SDDM links for OpenRC, dinit and runit.  GNOME uses its Wayland GDM
+  session; a small Visnux SVG wallpaper and schema override replace the large
+  `gnome-backgrounds` package, and a few optional GNOME helpers (OBEX transfer,
+  CUPS helper, OpenRC settings daemon, GStreamer recording plugins) are omitted
+  to fit the 1,000-asset release budget.
 - If an older installation has a stale pacman sync database and tries to fetch
   retired package versions (for example `cinnamon-desktop-6.8.1-0` or
   `libgnomekbd-3.28.1-3`, which return 404), refresh the repository databases
@@ -155,7 +162,7 @@ Additional notes:
   `sudo pacman -Syu`) before installing.  The current Cinnamon packages are
   `cinnamon 6.8.4-4`, `cinnamon-session 6.8.0-0`,
   `cinnamon-desktop 6.8.4-0`, `libgnomekbd 3.28.1-4` and
-  `vimusl-desktop-cinnamon 1-3`.  `cinnamon` 6.8.4-4 depends on
+  `vimusl-desktop-cinnamon 1-4`.  `cinnamon` 6.8.4-4 depends on
   `cinnamon-session`, `cinnamon-settings-daemon`, `cinnamon-control-center`,
   `cinnamon-screensaver`, `nemo`, `ibus`, `accountsservice` and
   `libaccountsservice`, and `cinnamon-session` pulls `dbus-x11` for
@@ -166,15 +173,15 @@ Additional notes:
   `AccountsService` GI typelibs/`libaccountsservice.so.1`, and the
   "Cinnamon just crashed" fallback loop (Cinnamon was restarting every 5
   seconds because the polkit agent rejected an empty `cinnamon-session` id on
-  elogind systems without ConsoleKit/systemd).  `vimusl-desktop-cinnamon` 1-3
+  elogind systems without ConsoleKit/systemd).  `vimusl-desktop-cinnamon` 1-4
   also adds a **Cinnamon (Software Rendering)** session for VMs/machines
   without GPU acceleration.
 - The installer's Base/TTY option now installs `vimusl-desktop-base` (Xorg,
   PipeWire, NetworkManager, fonts, `ncurses`/`clear`), `sof-firmware` and the
   selected GPU driver set (`$GPU_PKGS`, including Mesa and Vulkan/VA-API
   drivers) without installing a display manager or desktop environment.  This
-  lets Cinnamon/MATE/LXQt be installed later from the TTY without a minimal
-  runtime or driver gap.  `vimusl-desktop-base` 1-4 creates the dinit
+  lets Cinnamon/GNOME/MATE/LXQt be installed later from the TTY without a
+  minimal runtime or driver gap.  `vimusl-desktop-base` 1-4 creates the dinit
   `desktop.d` service links in its install script instead of shipping them as
   package files, so upgrading older Base/TTY installs no longer conflicts with
   the links created by the previous installer.
@@ -391,7 +398,7 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 960 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 996 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1064 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
@@ -477,9 +484,9 @@ without downloading.
 
 ## Verification
 
-The current build (1957 packages) has been tested with:
+The current build (1993 packages) has been tested with:
 
-- Edge refresh: dependency closure resolves all 1863 Alpine packages, 54
+- Edge refresh: dependency closure resolves all 1899 Alpine packages, 55
   custom packages and 39 external packages, and a fresh Xfce + OpenRC install
   was boot-tested in QEMU with a password login through LightDM (all Xfce
   session processes running and an active seat0 logind session).  The same
@@ -505,6 +512,12 @@ The current build (1957 packages) has been tested with:
   restarting every five seconds into fallback mode; dinit `gettys` uses
   `getty-serial` (active serial console only) instead of repeatedly spawning
   `getty@ttyS0` on physical hardware.
+- Desktop environment matrix: MATE and LXQt login through LightDM in QEMU
+  reach their desktops (MATE panel/caja and the LXQt session); GNOME 51 logs
+  in through GDM's Wayland session in QEMU with `gnome-shell`, `mutter`,
+  `Xwayland`, `xdg-desktop-portal-gnome` and the Visnux SVG wallpaper active.
+  KDE/Xfce/Cinnamon/MATE/LXQt/GNOME metas declare the common desktop base,
+  GPU drivers, session bus, keyring and display-manager dependencies.
 - Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
@@ -577,10 +590,11 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages (1000 assets total);
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 960 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 996 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
-  `linux-firmware`, gaming, window managers, extra desktop environments and the
-  NVIDIA stack) and the installer cache bundle (964 assets total).
+  `linux-firmware`, gaming, window managers, extra desktop environments
+  including GNOME, and the NVIDIA stack) and the installer cache bundle
+  (1000 assets total).
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
 matching files in `packages/vimusl-release/files/etc/` define both repositories.

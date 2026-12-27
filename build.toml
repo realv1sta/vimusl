@@ -828,6 +828,7 @@ custom = [
     "sys-update",
     "victo",
     "vimusl-desktop-cinnamon",
+    "vimusl-desktop-gnome",
     "vimusl-desktop-lxqt",
     "vimusl-desktop-mate",
     "vimusl-gaming",
@@ -1840,3 +1841,23 @@ depends = ["python3"]
 provides = ["youtube-dl", "py3.14:yt_dlp"]
 prebuilt = true
 extra = true
+
+[overrides.gnome-shell]
+# Keep GNOME Shell and its core session working within the 1,000-asset
+# repository budget; these optional runtime plugins are not required for the
+# desktop shell itself.
+remove_depends = ["gst-plugins-good"]
+
+[overrides.gnome-bluetooth]
+# Bluetooth settings/pairing works without the optional OBEX file-transfer
+# daemon; dropping it also avoids pulling a private Python dependency tree.
+remove_depends = ["obexd-enhanced"]
+
+[overrides.gnome-session]
+remove_depends = ["alsa-plugins-pulse"]
+
+[overrides.gnome-control-center]
+# Optional command-line helpers for printer configuration and OpenRC
+# hostnamed/timedated integration; the Settings application itself does not
+# link against them.
+remove_depends = ["cups-pk-helper", "openrc-settingsd"]

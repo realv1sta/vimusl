@@ -1,0 +1,31 @@
+{
+  "name": "vimusl-desktop-gnome",
+  "version": "1-1",
+  "desc": "GNOME desktop environment meta package for vimusl (GDM Wayland + elogind)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-base",
+    "vimusl-gpu",
+    "dbus-x11",
+    "gnome-control-center",
+    "gnome-keyring",
+    "gnome-session",
+    "gnome-settings-daemon",
+    "gnome-shell",
+    "gnome-terminal",
+    "nautilus",
+    "xwayland",
+    "xdg-desktop-portal",
+    "xdg-desktop-portal-gnome",
+    "xdg-desktop-portal-gtk",
+    "xdg-user-dirs",
+    "gdm",
+    "gdm-openrc",
+    "elogind",
+    "elogind-openrc"
+  ]
+}

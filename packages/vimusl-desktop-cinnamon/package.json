@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-cinnamon",
-  "version": "1-3",
+  "version": "1-4",
   "desc": "Cinnamon desktop environment meta package for vimusl (LightDM + elogind)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
@@ -19,6 +19,9 @@
     "nemo",
     "gnome-terminal",
     "xdg-desktop-portal-gtk",
-    "xdg-desktop-portal-gnome"
+    "xdg-desktop-portal-gnome",
+    "dbus-x11",
+    "xdg-desktop-portal",
+    "gnome-keyring"
   ]
 }

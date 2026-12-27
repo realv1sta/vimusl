@@ -1,0 +1,7 @@
+type = process
+command = /usr/lib/vimusl/dinit/gdm
+depends-on = dbus
+depends-on = elogind
+depends-on = localmount
+restart = true
+smooth-recovery = true

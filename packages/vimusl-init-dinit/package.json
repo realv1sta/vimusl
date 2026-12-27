@@ -1,6 +1,6 @@
 {
   "name": "vimusl-init-dinit",
-  "version": "1-4",
+  "version": "1-5",
   "desc": "dinit init integration for vimusl (service definitions and init setup)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

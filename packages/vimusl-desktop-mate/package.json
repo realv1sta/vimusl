@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-mate",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "MATE desktop environment meta package for vimusl (LightDM + elogind)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
@@ -12,6 +12,9 @@
     "vimusl-gpu",
     "vimusl-lightdm",
     "mate-desktop-environment",
-    "xdg-desktop-portal-gtk"
+    "xdg-desktop-portal-gtk",
+    "dbus-x11",
+    "xdg-desktop-portal",
+    "gnome-keyring"
   ]
 }

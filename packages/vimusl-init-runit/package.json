@@ -1,6 +1,6 @@
 {
   "name": "vimusl-init-runit",
-  "version": "1-3",
+  "version": "1-4",
   "desc": "runit init integration for vimusl (stage scripts and runit services)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [

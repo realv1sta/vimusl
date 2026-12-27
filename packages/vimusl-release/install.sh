@@ -28,7 +28,7 @@ _visnux_default_shell_post() {
 # elogind.  Free tty1 from getty and make OpenRC's sddm service depend on
 # elogind when a display manager is installed.
 _visnux_display_manager_post() {
-    if [ ! -x /usr/bin/sddm ] && [ ! -x /usr/bin/lightdm ]; then
+    if [ ! -x /usr/bin/sddm ] && [ ! -x /usr/bin/lightdm ] && [ ! -x /usr/sbin/gdm ]; then
         return 0
     fi
     if [ -f /etc/inittab ] && grep -q '^tty1::respawn:/sbin/getty' /etc/inittab; then
@@ -46,6 +46,9 @@ _visnux_display_manager_post() {
             sed -i 's/need localmount dbus/need localmount dbus elogind/' "/etc/init.d/$svc"
         fi
     done
+    if [ -f /etc/init.d/gdm ] && ! grep -q 'need .*elogind' /etc/init.d/gdm; then
+        sed -i 's/need dbus/need dbus elogind/' /etc/init.d/gdm
+    fi
 }
 
 # The setuid D-Bus activation helper must be executable by the messagebus
