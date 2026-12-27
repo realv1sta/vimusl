@@ -1,0 +1,17 @@
+{
+  "name": "dell-thrower",
+  "version": "1.0-1",
+  "desc": "Random dell-throwing game (native musl Qt6 build)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "x86_64",
+  "depends": [
+    "qt6-qtbase",
+    "qt6-qtbase-x11",
+    "qt6-qtbase-wayland",
+    "qt6-qtmultimedia",
+    "qt6-qtmultimedia-ffmpeg"
+  ]
+}

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Dell Thrower
+Comment=Random dell-throwing game
+Exec=dell-thrower
+Icon=dell-thrower
+Terminal=false
+X-MultipleArgs=false
+Type=Application
+Categories=Development;Building;
+StartupNotify=true
+MimeType=application/x-cmakecache;
+Path=
