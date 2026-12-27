@@ -1,0 +1,37 @@
+{
+  "name": "vimusl-wm-hyprland",
+  "version": "1-1",
+  "desc": "Hyprland Wayland compositor meta package for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-base",
+    "vimusl-gpu",
+    "hyprland",
+    "hyprlock",
+    "hypridle",
+    "hyprpicker",
+    "hyprsunset",
+    "hyprpolkitagent",
+    "waybar",
+    "swaybg",
+    "awww",
+    "wofi",
+    "fuzzel",
+    "dunst",
+    "swaync",
+    "grim",
+    "slurp",
+    "wf-recorder",
+    "wlr-randr",
+    "kanshi",
+    "cliphist",
+    "brightnessctl",
+    "pamixer",
+    "xdg-desktop-portal-hyprland",
+    "xdg-desktop-portal-gtk"
+  ]
+}

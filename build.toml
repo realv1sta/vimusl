@@ -9,8 +9,14 @@ name = "vimusl"
 upstream = "alpine-edge"
 
 [alpine]
-branch = "edge"
+# main/community track the current stable release so the musl packages stay
+# internally consistent; testing comes from edge for newer desktop/gaming
+# packages.  (Edge main/community is currently mid-way through a Python 3.15
+# rebuild, which breaks a large fraction of packages.)
+branch = "v3.25"
 repos = ["main", "community", "testing"]
+[alpine.repo_branches]
+testing = "edge"
 
 # Virtual dependencies that must be satisfied by our own packages instead of
 # pulling in Alpine's meta packages.
@@ -691,8 +697,10 @@ custom = [
     "elovclock",
     "fakerm",
     "fly-facts",
+    "haruna",
     "hi",
     "lfsinstaller",
+    "libxml2-compat",
     "lwkbored",
     "mayoo",
     "opsec",
@@ -703,6 +711,14 @@ custom = [
     "sirioja",
     "sys-update",
     "victo",
+    "vimusl-desktop-cinnamon",
+    "vimusl-desktop-lxqt",
+    "vimusl-desktop-mate",
+    "vimusl-gaming",
+    "vimusl-lightdm",
+    "vimusl-wm-classic",
+    "vimusl-wm-hyprland",
+    "vimusl-wm-sway",
     "wedding",
     "xpen",
 ]

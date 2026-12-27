@@ -47,6 +47,9 @@ Arch-like names, meta package closures and configuration:
 | `vimusl-gpu`, `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` | GPU/Mesa/Vulkan/VA-API closure and Arch-compatible Vulkan package names |
 | `xorg-xinit`, `xorg-xrandr` | Arch-compatible wrappers for Alpine `xinit` and `xrandr` |
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
+| `vimusl-gaming` | Optional gaming/emulation meta package: Lutris, RetroArch with curated libretro cores, Wine/winetricks, GameScope, MangoHud, vkBasalt, PCSX2, PPSSPP, Dolphin, PrismLauncher, ScummVM, DOSBox Staging and GameMode |
+| `vimusl-wm-hyprland`, `vimusl-wm-sway`, `vimusl-wm-classic` | Optional window-manager meta packages: Hyprland + Hyprland tools/portals, Sway + Sway tools/portals, and River/Wayfire/Labwc/i3/Openbox with bars and launchers |
+| `vimusl-desktop-cinnamon`, `vimusl-desktop-mate`, `vimusl-desktop-lxqt` | Optional desktop-environment meta packages with LightDM/elogind integration; `vimusl-lightdm` provides the shared LightDM config and OpenRC/dinit/runit service enablement |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, yellow trunk), presets, completions, man page and license |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
@@ -57,14 +60,15 @@ enabled in the target's `/etc/pacman.conf`.
 Additional notes:
 
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
-  kernel dependency closure (997 packages), while `v1-extra` contains the
+  kernel dependency closure (964 packages), while `v1-extra` contains the
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
-  dependencies, plus the Wi-Fi/regulatory firmware packages (681 packages
-  total).  Altogether there are 1678 packages.  GitHub limits a release to
-  1,000 assets, so `v1` also carries its database/checksum files (1,000
+  dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
+  window managers and Cinnamon/MATE/LXQt desktop environments (954 packages
+  total).  Altogether there are 1918 packages.  GitHub limits a release to
+  1,000 assets, so `v1` also carries its database/checksum files (967
   assets) and `v1-extra` carries its database/files/checksum files and the
-  installer cache bundle (685 assets); both are configured in
+  installer cache bundle (958 assets); both are configured in
   `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -130,6 +134,15 @@ Additional notes:
   packages live in `v1-extra` to preserve the 1,000-asset primary limit but
   are part of the base/desktop closure and installer cache bundle, so fresh
   installs get them automatically.
+- Optional desktop/WM/gaming stacks are published in `v1-extra` and install
+  with normal pacman commands, for example:
+  `sudo pacman -S vimusl-gaming`, `sudo pacman -S vimusl-wm-hyprland`,
+  `sudo pacman -S vimusl-wm-sway`, `sudo pacman -S vimusl-wm-classic`,
+  `sudo pacman -S vimusl-desktop-cinnamon`, `sudo pacman -S vimusl-desktop-mate`
+  or `sudo pacman -S vimusl-desktop-lxqt`.  Individual packages from each set
+  can also be installed directly.  The Cinnamon/MATE/LXQt metas depend on
+  `vimusl-lightdm`, which enables LightDM, elogind and seatd for OpenRC, dinit
+  and runit.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - Xfce uses LightDM + seatd and also installs/enables `elogind` so LightDM,
   Xfce's logind shutdown path and polkit session tracking work.  The KDE path
@@ -298,11 +311,11 @@ databases.  Outputs:
 - `repo/x86_64/` — all `.pkg.tar.zst` packages plus `vimusl.db`/`vimusl.files`
   and `vimusl-extra.db`/`vimusl-extra.files` for local testing
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
-  `vimusl.files`, `SHA256SUMS` and 997 core packages
+  `vimusl.files`, `SHA256SUMS` and 964 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 681 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 954 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1064 base/desktop/glibc-compat packages)
+  1029 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 - `docs/` — static package search site (`index.html`, `style.css`, `app.js`)
   and generated `packages.json` covering all packages in both repositories
@@ -327,6 +340,13 @@ without downloading.
   on a specific shell.
 - `grub` pulls in `grub-efi` and `grub-bios` module sets; `mesa` pulls in the
   DRI/EGL/GBM/GL/GLES and software Vulkan drivers.
+- Alpine `main`/`community` track the current stable **v3.25** branch while
+  `testing` comes from edge (`[alpine.repo_branches]`).  This avoids the
+  in-progress Alpine edge Python 3.15 rebuild, which currently mixes 3.14/3.15
+  packages.  Edge-testing packages that need newer `libxml2.so.16` use the
+  small `libxml2-compat` custom package; `haruna` is built as a custom package
+  from the edge 1.9.1 APK because the v3.25 build expects the old
+  `libMpvQt.so.3` soname.
 - `polkit` and `polkit-noelogind-libs` are rebuilt from Alpine's
   `polkit-elogind`/`polkit-elogind-libs` payloads under their existing package
   names (bumped to 128-1) so installed systems upgrade cleanly and polkit uses
@@ -362,9 +382,9 @@ without downloading.
 
 ## Verification
 
-The current build (1678 packages) has been tested with:
+The current build (1918 packages) has been tested with:
 
-- A full CLI scan of all 1678 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1918 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -426,11 +446,12 @@ GitHub allows at most 1,000 assets per release, so the published repository is
 split into two pacman repositories:
 
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
-  `SHA256SUMS` and 997 core packages;
+  `SHA256SUMS` and 964 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 681 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 954 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
-  `linux-firmware`) and the installer cache bundle.
+  `linux-firmware`, gaming, window managers and extra desktop environments) and
+  the installer cache bundle.
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
 matching files in `packages/vimusl-release/files/etc/` define both repositories.
@@ -443,8 +464,8 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1064
-base/desktop packages (currently about 1.95 GiB, under GitHub's 2 GiB
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1029
+base/desktop packages (currently about 1.94 GiB, under GitHub's 2 GiB
 per-asset limit).  Extra application packages are intentionally excluded from
 the bundle to keep it below that limit; the Wi-Fi/regulatory firmware packages
 are included because they are dependencies of the installed `linux-firmware`

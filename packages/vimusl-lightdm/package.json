@@ -1,0 +1,19 @@
+{
+  "name": "vimusl-lightdm",
+  "version": "1-1",
+  "desc": "LightDM display-manager integration for vimusl (greeter plus OpenRC/dinit/runit service links)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "lightdm",
+    "lightdm-gtk-greeter",
+    "lightdm-openrc",
+    "elogind",
+    "elogind-openrc",
+    "seatd",
+    "seatd-openrc"
+  ]
+}

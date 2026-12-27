@@ -1,0 +1,37 @@
+{
+  "name": "vimusl-gaming",
+  "version": "1-1",
+  "desc": "Gaming and emulation meta package for vimusl (Lutris, RetroArch, Wine, consoles, GameScope, MangoHud)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-base",
+    "vimusl-gpu",
+    "gamemode",
+    "lutris",
+    "retroarch",
+    "libretro-core-info",
+    "libretro-beetle-psx",
+    "libretro-beetle-psx-hw",
+    "libretro-beetle-saturn",
+    "libretro-snes9x",
+    "libretro-mgba",
+    "libretro-gambatte",
+    "libretro-nestopia",
+    "libretro-flycast",
+    "wine",
+    "winetricks",
+    "gamescope",
+    "mangohud",
+    "vkbasalt",
+    "pcsx2",
+    "ppsspp",
+    "dolphin-emu",
+    "prismlauncher",
+    "scummvm",
+    "dosbox-staging"
+  ]
+}

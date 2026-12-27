@@ -120,7 +120,8 @@ class ApkPackage:
 
     @property
     def url(self) -> str:
-        return f"{ALPINE_MIRROR}/{self.index.branch}/{self.repo}/{self.index.arch}/{self.name}-{self.version}.apk"
+        branch = self.index.branch_for(self.repo)
+        return f"{ALPINE_MIRROR}/{branch}/{self.repo}/{self.index.arch}/{self.name}-{self.version}.apk"
 
 
 def override_source_package(pkg: ApkPackage, ov: dict[str, Any]) -> ApkPackage:
@@ -139,25 +140,31 @@ def override_package_version(pkg: ApkPackage, ov: dict[str, Any]) -> str:
 
 
 class AlpineIndex:
-    def __init__(self, cache: Path, branch: str, repos: list[str], arch: str = "x86_64", offline: bool = False):
+    def __init__(self, cache: Path, branch: str, repos: list[str], arch: str = "x86_64", offline: bool = False,
+                 repo_branches: dict[str, str] | None = None):
         self.cache = cache
         self.branch = branch
         self.repos = repos
         self.arch = arch
         self.offline = offline
+        self.repo_branches = dict(repo_branches or {})
         self.packages: dict[str, ApkPackage] = {}
         self.providers: dict[str, list[ApkPackage]] = defaultdict(list)
         self._load()
 
+    def branch_for(self, repo: str) -> str:
+        return self.repo_branches.get(repo, self.branch)
+
     def _index_path(self, repo: str) -> Path:
-        return self.cache / "index" / self.branch / repo / self.arch / "APKINDEX"
+        return self.cache / "index" / self.branch_for(repo) / repo / self.arch / "APKINDEX"
 
     def _load(self) -> None:
         for repo in self.repos:
             idx = self._index_path(repo)
             if not idx.exists():
-                tarball = self.cache / "index" / self.branch / repo / self.arch / "APKINDEX.tar.gz"
-                fetch(f"{ALPINE_MIRROR}/{self.branch}/{repo}/{self.arch}/APKINDEX.tar.gz", tarball, self.offline)
+                branch = self.branch_for(repo)
+                tarball = self.cache / "index" / branch / repo / self.arch / "APKINDEX.tar.gz"
+                fetch(f"{ALPINE_MIRROR}/{branch}/{repo}/{self.arch}/APKINDEX.tar.gz", tarball, self.offline)
                 with tarfile.open(tarball, "r:*") as t:
                     member = t.getmember("APKINDEX")
                     data = t.extractfile(member).read()  # type: ignore[union-attr]
@@ -335,6 +342,8 @@ class Resolver:
             alias = self.alpine_aliases[key]
             if alias in self.custom:
                 return ResolvedDep("custom", alias, raw_token)
+            if alias in self.external_names:
+                return ResolvedDep("external", alias, raw_token)
             if alias in self.index.packages:
                 return ResolvedDep("alpine", alias, raw_token)
             raise RuntimeError(f"alpine_aliases maps {key!r} to unknown package {alias!r}")
@@ -885,7 +894,7 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
     stage.mkdir()
     src_pkg = override_source_package(pkg, ov)
     try:
-        apk_path = (pkg.index.cache / "apk" / pkg.index.branch / src_pkg.repo / pkg.index.arch
+        apk_path = (pkg.index.cache / "apk" / pkg.index.branch_for(src_pkg.repo) / src_pkg.repo / pkg.index.arch
                     / f"{src_pkg.name}-{src_pkg.version}.apk")
         owners: dict[str, tuple[str, str]] = {}
         scripts = extract_apk(apk_path, stage, owners)
@@ -1589,7 +1598,7 @@ def external_state_hash(entry: dict[str, Any], source_sha: str) -> str:
 def download_apks(closure: Closure, cache: Path, jobs: int, offline: bool,
                   extra_packages: list[ApkPackage] | None = None) -> dict[str, Path]:
     def one(pkg: ApkPackage) -> tuple[str, Path]:
-        dest = cache / "apk" / pkg.index.branch / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
+        dest = cache / "apk" / pkg.index.branch_for(pkg.repo) / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
         fetch(pkg.url, dest, offline)
         return pkg.name, dest
 
@@ -1639,7 +1648,7 @@ def build_repo(args: argparse.Namespace) -> int:
     custom = load_custom_packages(project / "packages")
     a = config.get("alpine", {})
     index = AlpineIndex(cache, a.get("branch", "edge"), list(a.get("repos", ["main", "community"])),
-                        offline=args.offline)
+                        offline=args.offline, repo_branches=a.get("repo_branches", {}))
     closure = compute_closure(index, custom, config)
 
     # Reports

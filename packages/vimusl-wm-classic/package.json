@@ -1,0 +1,22 @@
+{
+  "name": "vimusl-wm-classic",
+  "version": "1-1",
+  "desc": "River, Wayfire, Labwc, i3 and Openbox window-manager meta package for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-base",
+    "vimusl-gpu",
+    "river",
+    "wayfire",
+    "labwc",
+    "i3wm",
+    "i3status",
+    "polybar",
+    "rofi",
+    "openbox"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "vimusl-wm-sway",
+  "version": "1-1",
+  "desc": "Sway Wayland compositor meta package for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-base",
+    "vimusl-gpu",
+    "sway",
+    "swaylock",
+    "swayidle",
+    "swaybg",
+    "swaync",
+    "waybar",
+    "awww",
+    "wofi",
+    "fuzzel",
+    "dunst",
+    "grim",
+    "slurp",
+    "wf-recorder",
+    "wlr-randr",
+    "kanshi",
+    "cliphist",
+    "brightnessctl",
+    "pamixer",
+    "xdg-desktop-portal-wlr",
+    "xdg-desktop-portal-gtk",
+    "polkit-gnome",
+    "foot"
+  ]
+}
