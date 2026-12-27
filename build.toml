@@ -9,14 +9,30 @@ name = "vimusl"
 upstream = "alpine-edge"
 
 [alpine]
-# main/community track the current stable release so the musl packages stay
-# internally consistent; testing comes from edge for newer desktop/gaming
-# packages.  (Edge main/community is currently mid-way through a Python 3.15
-# rebuild, which breaks a large fraction of packages.)
-branch = "v3.25"
+# Track Alpine edge across main, community and testing so all repository
+# packages move together with current upstream versions.
+branch = "edge"
 repos = ["main", "community", "testing"]
-[alpine.repo_branches]
-testing = "edge"
+# Alpine edge is still part-way through its Python 3.15 rebuild: some packages
+# link/pin python3.14 while main python3 is already 3.15.  Keep the Python
+# 3.14 stack and the packages that require the 3.15 stack on the last
+# consistent v3.25 build until edge finishes rebuilding them.
+pinned_branch = "v3.25"
+pinned_packages = [
+    "gdb", "kitty", "lldb", "meson",
+    "mozo", "pipx", "podman-compose", "py3-argcomplete",
+    "py3-brotli", "py3-cairo", "py3-certifi", "py3-cffi",
+    "py3-charset-normalizer", "py3-click", "py3-colorama", "py3-cparser",
+    "py3-cryptography", "py3-cupshelpers", "py3-dbus", "py3-distro",
+    "py3-dotenv", "py3-filelock", "py3-gobject3", "py3-idna",
+    "py3-jeepney", "py3-libvirt", "py3-libxml2", "py3-lxml",
+    "py3-mutagen", "py3-packaging", "py3-parsing", "py3-pip",
+    "py3-platformdirs", "py3-psutil", "py3-pycups", "py3-pygments",
+    "py3-pywal", "py3-requests", "py3-secretstorage", "py3-setproctitle",
+    "py3-urllib3", "py3-userpath", "py3-websockets", "py3-yaml",
+    "python3", "python3-dev", "remmina", "speedtest-cli",
+    "xapp", "yt-dlp-ejs",
+]
 
 # Virtual dependencies that must be satisfied by our own packages instead of
 # pulling in Alpine's meta packages.
@@ -591,6 +607,7 @@ remove_depends = [
 [release_extra]
 # Optional packages published in the v1-extra repository/database.
 packages = [
+    "abseil-cpp-city",
     "agetty",
     "at-spi2-core",
     "avahi-openrc",

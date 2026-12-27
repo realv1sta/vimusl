@@ -102,6 +102,11 @@ class ApkPackage:
     repo: str
     fields: dict[str, str]
     index: "AlpineIndex" = field(repr=False, default=None)  # type: ignore[assignment]
+    branch_override: str | None = None
+
+    @property
+    def branch(self) -> str:
+        return self.branch_override or self.index.branch_for(self.repo)
 
     @property
     def raw_depends(self) -> list[str]:
@@ -120,8 +125,7 @@ class ApkPackage:
 
     @property
     def url(self) -> str:
-        branch = self.index.branch_for(self.repo)
-        return f"{ALPINE_MIRROR}/{branch}/{self.repo}/{self.index.arch}/{self.name}-{self.version}.apk"
+        return f"{ALPINE_MIRROR}/{self.branch}/{self.repo}/{self.index.arch}/{self.name}-{self.version}.apk"
 
 
 def override_source_package(pkg: ApkPackage, ov: dict[str, Any]) -> ApkPackage:
@@ -151,13 +155,16 @@ def effective_override(config: dict[str, Any], name: str) -> dict[str, Any]:
 
 class AlpineIndex:
     def __init__(self, cache: Path, branch: str, repos: list[str], arch: str = "x86_64", offline: bool = False,
-                 repo_branches: dict[str, str] | None = None):
+                 repo_branches: dict[str, str] | None = None,
+                 pinned_branch: str | None = None, pinned_packages: list[str] | None = None):
         self.cache = cache
         self.branch = branch
         self.repos = repos
         self.arch = arch
         self.offline = offline
         self.repo_branches = dict(repo_branches or {})
+        self.pinned_branch = pinned_branch
+        self.pinned_packages = list(pinned_packages or [])
         self.packages: dict[str, ApkPackage] = {}
         self.providers: dict[str, list[ApkPackage]] = defaultdict(list)
         self._load()
@@ -196,6 +203,19 @@ class AlpineIndex:
                         continue
                 self.packages[pkg.name] = pkg
             log(f"loaded {repo}: {len(self.packages)} packages so far")
+        if self.pinned_branch and self.pinned_packages:
+            # Stable Alpine branches (for example v3.25) have no testing repo.
+            pinned_repos = [r for r in self.repos if r != "testing"]
+            pinned_index = AlpineIndex(self.cache, self.pinned_branch, pinned_repos, self.arch, self.offline)
+            replaced = 0
+            for name in self.pinned_packages:
+                old = pinned_index.packages.get(name)
+                if old is None:
+                    raise RuntimeError(f"pinned package {name!r} not found in {self.pinned_branch}")
+                self.packages[name] = ApkPackage(old.name, old.version, old.repo, old.fields, self,
+                                                 branch_override=self.pinned_branch)
+                replaced += 1
+            log(f"pinned {replaced} packages from {self.pinned_branch}")
         for pkg in self.packages.values():
             for token in pkg.raw_provides:
                 key = token.split("=", 1)[0]
@@ -906,7 +926,7 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
     stage.mkdir()
     src_pkg = override_source_package(pkg, ov)
     try:
-        apk_path = (pkg.index.cache / "apk" / pkg.index.branch_for(src_pkg.repo) / src_pkg.repo / pkg.index.arch
+        apk_path = (pkg.index.cache / "apk" / src_pkg.branch / src_pkg.repo / pkg.index.arch
                     / f"{src_pkg.name}-{src_pkg.version}.apk")
         owners: dict[str, tuple[str, str]] = {}
         scripts = extract_apk(apk_path, stage, owners)
@@ -1610,7 +1630,7 @@ def external_state_hash(entry: dict[str, Any], source_sha: str) -> str:
 def download_apks(closure: Closure, cache: Path, jobs: int, offline: bool,
                   extra_packages: list[ApkPackage] | None = None) -> dict[str, Path]:
     def one(pkg: ApkPackage) -> tuple[str, Path]:
-        dest = cache / "apk" / pkg.index.branch_for(pkg.repo) / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
+        dest = cache / "apk" / pkg.branch / pkg.repo / pkg.index.arch / f"{pkg.name}-{pkg.version}.apk"
         fetch(pkg.url, dest, offline)
         return pkg.name, dest
 
@@ -1644,6 +1664,7 @@ def state_hash(pkg: ApkPackage, ov: dict[str, Any], deps: list[str],
     h.update(pkg.version.encode())
     h.update((source_version or "").encode())
     h.update(pkg.repo.encode())
+    h.update(pkg.branch.encode())
     h.update(json.dumps(ov, sort_keys=True, default=str).encode())
     # Resolved dependency names are embedded in .PKGINFO, so alias and provider
     # preference changes must invalidate the cached repack even when the
@@ -1660,7 +1681,8 @@ def build_repo(args: argparse.Namespace) -> int:
     custom = load_custom_packages(project / "packages")
     a = config.get("alpine", {})
     index = AlpineIndex(cache, a.get("branch", "edge"), list(a.get("repos", ["main", "community"])),
-                        offline=args.offline, repo_branches=a.get("repo_branches", {}))
+                        offline=args.offline, repo_branches=a.get("repo_branches", {}),
+                        pinned_branch=a.get("pinned_branch"), pinned_packages=a.get("pinned_packages", []))
     closure = compute_closure(index, custom, config)
 
     # Reports
@@ -1668,7 +1690,8 @@ def build_repo(args: argparse.Namespace) -> int:
     build_info_dir.mkdir(exist_ok=True)
     (build_info_dir / "closure.json").write_text(json.dumps({
         "alpine": {n: {"version": override_package_version(p, effective_override(config, n)),
-                       "source_version": p.version, "repo": p.repo} for n, p in closure.selected.items()},
+                       "source_version": p.version, "repo": p.repo, "branch": p.branch}
+                   for n, p in closure.selected.items()},
         "custom": {n: p.version for n, p in closure.custom.items()},
         "external": {n: {"version": e.get("version", ""), "source": e.get("source", "")}
                      for n, e in closure.external.items()},

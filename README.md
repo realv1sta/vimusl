@@ -60,15 +60,15 @@ enabled in the target's `/etc/pacman.conf`.
 Additional notes:
 
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
-  kernel dependency closure (965 packages), while `v1-extra` contains the
+  kernel dependency closure (997 packages), while `v1-extra` contains the
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
   dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
   window managers and Cinnamon/MATE/LXQt desktop environments, plus OpenJDK 25,
-  PCManFM and Papirus icons (961 packages total).  Altogether there are 1926
+  PCManFM and Papirus icons (937 packages total).  Altogether there are 1934
   packages.  GitHub limits a release to 1,000 assets, so `v1` also carries its
-  database/checksum files (968 assets) and `v1-extra` carries its
-  database/files/checksum files and the installer cache bundle (965 assets);
+  database/checksum files (1000 assets) and `v1-extra` carries its
+  database/files/checksum files and the installer cache bundle (941 assets);
   both are configured in `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -319,11 +319,11 @@ databases.  Outputs:
 - `repo/x86_64/` — all `.pkg.tar.zst` packages plus `vimusl.db`/`vimusl.files`
   and `vimusl-extra.db`/`vimusl-extra.files` for local testing
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
-  `vimusl.files`, `SHA256SUMS` and 965 core packages
+  `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 961 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 937 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1030 base/desktop/glibc-compat packages)
+  1065 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 - `docs/` — static package search site (`index.html`, `style.css`, `app.js`)
   and generated `packages.json` covering all packages in both repositories
@@ -348,14 +348,14 @@ without downloading.
   on a specific shell.
 - `grub` pulls in `grub-efi` and `grub-bios` module sets; `mesa` pulls in the
   DRI/EGL/GBM/GL/GLES and software Vulkan drivers.
-- Alpine `main`/`community` track the current stable **v3.25** branch while
-  `testing` comes from edge (`[alpine.repo_branches]`).  This avoids the
-  in-progress Alpine edge Python 3.15 rebuild, which currently mixes 3.14/3.15
-  packages.  Edge-testing packages that need newer `libxml2.so.16` use the
-  small `libxml2-compat` custom package; `haruna` is built as a custom package
-  from the edge 1.9.1 APK because the v3.25 build expects the old
-  `libMpvQt.so.3` soname.
-- Packages whose previously published edge version is newer than the pinned
+- Alpine `main`, `community` and `testing` all track **edge**.  Because edge
+  is still part-way through its Python 3.15 rebuild (some packages link
+  `libpython3.14` while `python3` is already 3.15), `[alpine].pinned_branch`
+  keeps the Python 3.14 stack and the packages that require Python 3.15 on
+  the last consistent **v3.25** build; all other packages use edge.  Pinned
+  v3.25 packages that need the old `libxml2.so.2` soname use the small
+  `libxml2-compat` custom package built from libxml2 2.13.9.
+- Packages whose previously published edge version was newer than the pinned
   v3.25 version carry **epoch 1** via `[epochs]` in `build.toml`.  This makes
   existing systems upgrade to the consistent repository version instead of
   having `pacman -Syu` warn that the local package is newer than `vimusl`.
@@ -394,9 +394,13 @@ without downloading.
 
 ## Verification
 
-The current build (1926 packages) has been tested with:
+The current build (1934 packages) has been tested with:
 
-- A full CLI scan of all packages: no unresolved dependencies, no real
+- Edge refresh: dependency closure resolves all 1876 Alpine packages, 54
+  custom packages and 4 external packages, and a fresh Xfce + OpenRC install
+  was boot-tested in QEMU with a password login through LightDM (all Xfce
+  session processes running and an active seat0 logind session).
+- Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -466,9 +470,9 @@ GitHub allows at most 1,000 assets per release, so the published repository is
 split into two pacman repositories:
 
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
-  `SHA256SUMS` and 965 core packages;
+  `SHA256SUMS` and 997 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 961 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 937 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
   `linux-firmware`, gaming, window managers and extra desktop environments) and
   the installer cache bundle.
@@ -484,8 +488,8 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1030
-base/desktop packages (currently about 1.94 GiB, under GitHub's 2 GiB
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1065
+base/desktop packages (currently about 1.95 GiB, under GitHub's 2 GiB
 per-asset limit).  Extra application packages are intentionally excluded from
 the bundle to keep it below that limit; the Wi-Fi/regulatory firmware packages
 are included because they are dependencies of the installed `linux-firmware`

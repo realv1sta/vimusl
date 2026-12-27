@@ -1,7 +1,7 @@
 {
   "name": "libxml2-compat",
-  "version": "2.15.4-1",
-  "desc": "libxml2 2.15 runtime compatibility library for edge testing packages",
+  "version": "2.15.4-2",
+  "desc": "libxml2 2.13 runtime compatibility library for v3.25-pinned packages",
   "url": "https://gitlab.gnome.org/GNOME/libxml2",
   "license": [
     "MIT"
@@ -9,9 +9,10 @@
   "arch": "x86_64",
   "depends": [
     "musl",
-    "zlib"
+    "zlib",
+    "xz-libs"
   ],
   "provides": [
-    "so:libxml2.so.16"
+    "so:libxml2.so.2"
   ]
 }
