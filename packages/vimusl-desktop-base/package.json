@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-base",
-  "version": "1-3",
+  "version": "1-4",
   "desc": "Common musl desktop runtime for the Visnux installer (udev, D-Bus, NetworkManager, PipeWire, Xorg base)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
@@ -47,11 +47,5 @@
     "font-noto",
     "font-noto-emoji",
     "font-hack"
-  ],
-  "symlinks": {
-    "etc/dinit.d/desktop.d/dbus": "../dbus",
-    "etc/dinit.d/desktop.d/networkmanager": "../networkmanager",
-    "etc/dinit.d/desktop.d/power-profiles-daemon": "../power-profiles-daemon",
-    "etc/dinit.d/desktop.d/alsa": "../alsa"
-  }
+  ]
 }

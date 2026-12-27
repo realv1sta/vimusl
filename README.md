@@ -164,7 +164,10 @@ Additional notes:
   selected GPU driver set (`$GPU_PKGS`, including Mesa and Vulkan/VA-API
   drivers) without installing a display manager or desktop environment.  This
   lets Cinnamon/MATE/LXQt be installed later from the TTY without a minimal
-  runtime or driver gap.
+  runtime or driver gap.  `vimusl-desktop-base` 1-4 creates the dinit
+  `desktop.d` service links in its install script instead of shipping them as
+  package files, so upgrading older Base/TTY installs no longer conflicts with
+  the links created by the previous installer.
 - Mesa 26.3.3 is built with GLVND enabled: `mesa-egl` and `mesa-gl` ship the
   Mesa vendor libraries alongside the `libglvnd` dispatch libraries
   (`libEGL`, `libGL`, `libGLX`, `libGLES*`, `libGLdispatch`), `mesa-gles` is an
