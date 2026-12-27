@@ -350,6 +350,10 @@ without downloading.
   small `libxml2-compat` custom package; `haruna` is built as a custom package
   from the edge 1.9.1 APK because the v3.25 build expects the old
   `libMpvQt.so.3` soname.
+- Packages whose previously published edge version is newer than the pinned
+  v3.25 version carry **epoch 1** via `[epochs]` in `build.toml`.  This makes
+  existing systems upgrade to the consistent repository version instead of
+  having `pacman -Syu` warn that the local package is newer than `vimusl`.
 - `polkit` and `polkit-noelogind-libs` are rebuilt from Alpine's
   `polkit-elogind`/`polkit-elogind-libs` payloads under their existing package
   names (bumped to 128-1) so installed systems upgrade cleanly and polkit uses

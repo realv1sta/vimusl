@@ -136,7 +136,17 @@ def override_source_package(pkg: ApkPackage, ov: dict[str, Any]) -> ApkPackage:
 
 
 def override_package_version(pkg: ApkPackage, ov: dict[str, Any]) -> str:
-    return str(ov.get("version_override") or pkg.version)
+    version = str(ov.get("version_override") or pkg.version)
+    if ov.get("epoch") and not re.match(r"^\d+:", version):
+        version = f"{ov['epoch']}:{version}"
+    return version
+
+
+def effective_override(config: dict[str, Any], name: str) -> dict[str, Any]:
+    ov = dict(config.get("overrides", {}).get(name, {}))
+    if name in set(config.get("epochs", {}).get("packages", [])):
+        ov["epoch"] = 1
+    return ov
 
 
 class AlpineIndex:
@@ -569,7 +579,9 @@ def arch_version(epoch: str, pkgver: str, pkgrel: str) -> str:
 
 
 def pkg_filename(name: str, epoch: str, pkgver: str, pkgrel: str, arch: str) -> str:
-    ver = f"{epoch}:{pkgver}-{pkgrel}" if epoch else f"{pkgver}-{pkgrel}"
+    # Arch package filenames do not include the epoch; it lives in .PKGINFO
+    # and the sync database version.
+    ver = f"{pkgver}-{pkgrel}"
     return f"{name}-{ver}-{arch}.pkg.tar.zst"
 
 
@@ -888,7 +900,7 @@ exec /{trigger_rel} "$@"
 
 def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, Any], out_path: Path,
                          mtime: int, zstd_level: int) -> None:
-    ov = config.get("overrides", {}).get(pkg.name, {})
+    ov = effective_override(config, pkg.name)
     tmp_parent = Path(tempfile.mkdtemp(prefix=f"vimusl-{pkg.name}-"))
     stage = tmp_parent / "stage"
     stage.mkdir()
@@ -1655,7 +1667,7 @@ def build_repo(args: argparse.Namespace) -> int:
     build_info_dir = project / "build"
     build_info_dir.mkdir(exist_ok=True)
     (build_info_dir / "closure.json").write_text(json.dumps({
-        "alpine": {n: {"version": override_package_version(p, config.get("overrides", {}).get(n, {})),
+        "alpine": {n: {"version": override_package_version(p, effective_override(config, n)),
                        "source_version": p.version, "repo": p.repo} for n, p in closure.selected.items()},
         "custom": {n: p.version for n, p in closure.custom.items()},
         "external": {n: {"version": e.get("version", ""), "source": e.get("source", "")}
@@ -1715,7 +1727,7 @@ def build_repo(args: argparse.Namespace) -> int:
     default_mtime = int(os.environ.get("SOURCE_DATE_EPOCH", "") or time.time())
 
     def do_alpine(pkg: ApkPackage) -> tuple[str, str]:
-        ov = config.get("overrides", {}).get(pkg.name, {})
+        ov = effective_override(config, pkg.name)
         src_pkg = override_source_package(pkg, ov)
         version = override_package_version(pkg, ov)
         epoch, pkgver, pkgrel = split_alpine_version(version)
