@@ -452,6 +452,15 @@ if [ -e /usr/libexec/dbus-daemon-launch-helper ] && grep -q '^messagebus:' /etc/
 fi
 """
 
+[overrides.gdk-pixbuf]
+# Alpine's gdk-pixbuf relies on automatically installed (install_if) glycin
+# loaders.  Pacman has no install_if, so without glycin-image-rs GTK cannot
+# decode PNG/JPEG icons; Xfce then hits a libwnck assertion and xfce4-session
+# exits immediately back to the LightDM greeter.  Bump the release so existing
+# installs upgrade and pull the missing raster loader.
+version_override = "2.44.8-r1"
+add_depends = ["glycin-image-rs", "glycin-svg"]
+
 [overrides.util-linux]
 add_depends = [
     "agetty", "cfdisk", "findmnt", "flock", "fstrim", "hexdump", "logger",

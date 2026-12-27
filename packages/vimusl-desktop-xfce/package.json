@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-xfce",
-  "version": "1-3",
+  "version": "1-4",
   "desc": "Xfce 4 desktop package set for vimusl (Xorg + Xfce components used by the Visnux installer)",
   "url": "https://github.com/realv1sta/visnux",
   "license": [
@@ -32,6 +32,9 @@
     "lightdm",
     "lightdm-gtk-greeter",
     "lightdm-openrc",
+    "gdk-pixbuf",
+    "glycin-image-rs",
+    "glycin-svg",
     "seatd",
     "seatd-openrc",
     "polkit",

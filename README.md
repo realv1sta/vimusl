@@ -60,14 +60,14 @@ enabled in the target's `/etc/pacman.conf`.
 Additional notes:
 
 - The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
-  kernel dependency closure (964 packages), while `v1-extra` contains the
+  kernel dependency closure (965 packages), while `v1-extra` contains the
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
   dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
   window managers and Cinnamon/MATE/LXQt desktop environments, plus OpenJDK 25,
-  PCManFM and Papirus icons (961 packages total).  Altogether there are 1925
+  PCManFM and Papirus icons (961 packages total).  Altogether there are 1926
   packages.  GitHub limits a release to 1,000 assets, so `v1` also carries its
-  database/checksum files (967 assets) and `v1-extra` carries its
+  database/checksum files (968 assets) and `v1-extra` carries its
   database/files/checksum files and the installer cache bundle (965 assets);
   both are configured in `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
@@ -151,6 +151,11 @@ Additional notes:
   Xfce's logind shutdown path and polkit session tracking work.  The KDE path
   keeps `elogind` + SDDM because Plasma 6 Wayland, SDDM and kscreenlocker
   require a logind provider; both desktops use elogind-linked polkit.
+- GTK image loaders are wired explicitly: Alpine's `gdk-pixbuf` relies on
+  `install_if` glycin loaders, which pacman cannot auto-install.  vimusl's
+  `gdk-pixbuf` 2.44.8-1 therefore depends on `glycin-image-rs` and
+  `glycin-svg`; without the raster loader PNG/JPEG icons fail to decode and
+  Xfce exits back to the LightDM greeter right after a successful login.
 - `base` does not install a bootloader; bootloader packages (`grub`,
   `grub-efi`, `grub-bios`, `limine`, `efibootmgr`, `os-prober`) are available
   through `vimusl-bootloaders` and the installer's bootloader selection.
@@ -314,11 +319,11 @@ databases.  Outputs:
 - `repo/x86_64/` — all `.pkg.tar.zst` packages plus `vimusl.db`/`vimusl.files`
   and `vimusl-extra.db`/`vimusl-extra.files` for local testing
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
-  `vimusl.files`, `SHA256SUMS` and 964 core packages
+  `vimusl.files`, `SHA256SUMS` and 965 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
   `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 961 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1029 base/desktop/glibc-compat packages)
+  1030 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 - `docs/` — static package search site (`index.html`, `style.css`, `app.js`)
   and generated `packages.json` covering all packages in both repositories
@@ -389,9 +394,9 @@ without downloading.
 
 ## Verification
 
-The current build (1925 packages) has been tested with:
+The current build (1926 packages) has been tested with:
 
-- A full CLI scan of all 1925 packages: no unresolved dependencies, no real
+- A full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -415,9 +420,11 @@ The current build (1925 packages) has been tested with:
   LTS, Arch and VSX kernels, LightDM/seatd on Xfce, SDDM/elogind on KDE, the
   translated GLib/MIME/font/icon/CA-certificate trigger hooks, and clean
   `poweroff`.
-- Minimal, Xfce and KDE closure counts in the current build: 220 / 639-642 /
-  976-979 packages depending on init selection (the extra 12 packages are the
-  Wi-Fi/regulatory firmware additions to `linux-firmware`).
+- Minimal, Xfce and KDE closure counts in the 1925-package build were 220 /
+  639-642 / 976-979 packages depending on init selection (the extra 12
+  packages are the Wi-Fi/regulatory firmware additions to `linux-firmware`);
+  adding `glycin-image-rs` via `gdk-pixbuf` raises the GTK/Xfce/KDE closures
+  by one package.
 - A full CLI sanity scan of all packages confirms the same results after the
   application set was added.  The only shebang findings are optional/non-target
   files (fish/zsh and Android shell integration scripts, pacman bash config
@@ -440,6 +447,12 @@ The current build (1925 packages) has been tested with:
   `org.freedesktop.login1.power-off` and `.reboot` from active LightDM (Xfce)
   and SDDM (KDE) sessions, and `vimusl-release` 1-10 repairs existing installs
   on upgrade.
+- Xfce + OpenRC was boot-tested in QEMU with a fresh `vimusl-desktop-xfce`
+  1-4 install and an actual password login through the LightDM GTK greeter
+  (injected via the QEMU monitor).  `xfce4-session`, `xfwm4`, `xfce4-panel`,
+  `xfdesktop`, `xfsettingsd` and `xfce4-power-manager` stay running as
+  `testuser`, and `loginctl` reports an active seat0 session; the previous
+  login loop was caused by the missing `glycin-image-rs` loader.
 - Earlier verification of the installer's chroot setup (users/passwords,
   locale/hostname/timezone/release identity, SDDM/LightDM configuration),
   GRUB/Limine placeholders for LTS, and the base OpenRC path remains
@@ -453,7 +466,7 @@ GitHub allows at most 1,000 assets per release, so the published repository is
 split into two pacman repositories:
 
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
-  `SHA256SUMS` and 964 core packages;
+  `SHA256SUMS` and 965 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
   `vimusl-extra.files`, `SHA256SUMS`, 961 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
@@ -471,7 +484,7 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1029
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1030
 base/desktop packages (currently about 1.94 GiB, under GitHub's 2 GiB
 per-asset limit).  Extra application packages are intentionally excluded from
 the bundle to keep it below that limit; the Wi-Fi/regulatory firmware packages
