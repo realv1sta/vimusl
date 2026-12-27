@@ -760,13 +760,16 @@ exclude_paths = [
 # "Settings schema ... is not installed".  Bump the release so existing
 # installs pull in these components on upgrade.
 add_depends = [
+    "accountsservice",
     "cinnamon-control-center",
     "cinnamon-screensaver",
     "cinnamon-session",
     "cinnamon-settings-daemon",
+    "ibus",
+    "libaccountsservice",
     "nemo",
 ]
-version_override = "6.8.4-r2"
+version_override = "6.8.4-r3"
 
 [overrides.cinnamon-session]
 # cinnamon-session launches/uses dbus-launch, which Alpine splits into

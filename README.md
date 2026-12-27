@@ -153,14 +153,17 @@ Additional notes:
   `libgnomekbd-3.28.1-3`, which return 404), refresh the repository databases
   with `sudo rm -f /var/lib/pacman/sync/vimusl* && sudo pacman -Sy` (or
   `sudo pacman -Syu`) before installing.  The current Cinnamon packages are
-  `cinnamon 6.8.4-2`, `cinnamon-session 6.8.0-0`,
-  `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.  `cinnamon` 6.8.4-2
+  `cinnamon 6.8.4-3`, `cinnamon-session 6.8.0-0`,
+  `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.  `cinnamon` 6.8.4-3
   depends on `cinnamon-session`, `cinnamon-settings-daemon`,
-  `cinnamon-control-center`, `cinnamon-screensaver` and `nemo`, and
-  `cinnamon-session` pulls `dbus-x11` for `dbus-launch`.  This fixes both the
-  missing `org.cinnamon.settings-daemon.peripherals.touchscreen` schema and
-  the immediate logout loop (`cinnamon-session: not found`, then
-  `No session bus and could not exec dbus-launch`) after login.
+  `cinnamon-control-center`, `cinnamon-screensaver`, `nemo`, `ibus`,
+  `accountsservice` and `libaccountsservice`, and `cinnamon-session` pulls
+  `dbus-x11` for `dbus-launch`.  This fixes the missing
+  `org.cinnamon.settings-daemon.peripherals.touchscreen` schema, the immediate
+  logout loop (`cinnamon-session: not found`, then `No session bus and could
+  not exec dbus-launch`), and the Cinnamon shell startup crash from missing
+  `IBus` and `AccountsService` GI typelibs/`libaccountsservice.so.1` (which
+  otherwise left a black screen with only the cursor/desktop menu).
 - The installer's Base/TTY option now installs `vimusl-desktop-base` (Xorg,
   PipeWire, NetworkManager, fonts, `ncurses`/`clear`), `sof-firmware` and the
   selected GPU driver set (`$GPU_PKGS`, including Mesa and Vulkan/VA-API
@@ -485,16 +488,17 @@ The current build (1957 packages) has been tested with:
   and glibc shims in a chroot, and the stack removes cleanly back to stock
   `musl` 1.2.6-8 via the conflict/replaces swap.
 - Cinnamon/Base fix: a fresh pacstrap with `vimusl-desktop-base`,
-  `vimusl-init-dinit` and `cinnamon` 6.8.4-2 pulls in `cinnamon-session`,
+  `vimusl-init-dinit` and `cinnamon` 6.8.4-3 pulls in `cinnamon-session`,
   `cinnamon-settings-daemon`, `cinnamon-control-center`,
-  `cinnamon-screensaver`, `nemo` and `dbus-x11`; `gschemas.compiled` contains
+  `cinnamon-screensaver`, `nemo`, `ibus`, `accountsservice`,
+  `libaccountsservice` and `dbus-x11`; `gschemas.compiled` contains
   `org.cinnamon.settings-daemon.peripherals.touchscreen`, `cinnamon --version`
   reports 6.8.4, and `/usr/bin/clear` is installed.  A LightDM password-login
-  test in QEMU now reaches a persistent Cinnamon session
-  (`cinnamon-session-binary`, `cinnamon`, `muffin`, `csd-*` and `nemo-desktop`
-  running as the user) instead of returning to the greeter, and dinit `gettys`
-  uses `getty-serial` (active serial console only) instead of repeatedly
-  spawning `getty@ttyS0` on physical hardware.
+  test in QEMU now starts the full Cinnamon shell (`Cinnamon started` / applets
+  loaded, persistent `cinnamon`, `cinnamon-session-binary`, `csd-*` and
+  `nemo-desktop` processes) instead of returning to the greeter or leaving a
+  black screen, and dinit `gettys` uses `getty-serial` (active serial console
+  only) instead of repeatedly spawning `getty@ttyS0` on physical hardware.
 - Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
