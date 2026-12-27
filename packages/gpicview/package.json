@@ -1,0 +1,14 @@
+{
+  "name": "gpicview",
+  "version": "0.3.1-1",
+  "desc": "Lightweight image viewer for LXDE (GTK3 build)",
+  "url": "https://github.com/lxde/gpicview",
+  "license": [
+    "GPL-2.0-or-later"
+  ],
+  "arch": "x86_64",
+  "depends": [
+    "gtk+3.0",
+    "libjpeg-turbo"
+  ]
+}

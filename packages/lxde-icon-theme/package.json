@@ -1,0 +1,12 @@
+{
+  "name": "lxde-icon-theme",
+  "version": "0.5.2-1",
+  "desc": "Default icon theme for LXDE (nuoveXT2)",
+  "url": "https://github.com/lxde/lxde-icon-theme",
+  "license": [
+    "GPL-2.0-or-later",
+    "CC-BY-SA-3.0"
+  ],
+  "arch": "any",
+  "depends": []
+}

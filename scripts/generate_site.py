@@ -50,14 +50,21 @@ def read_db(path: Path, repo: str) -> list[dict[str, object]]:
 def generate_site(root: Path = ROOT) -> Path:
     release = root / "repo" / "release"
     release_extra = root / "repo" / "release-extra"
-    packages = read_db(release / "vimusl.db", "vimusl") + read_db(
-        release_extra / "vimusl-extra.db", "v1-extra"
+    release_extra2 = root / "repo" / "release-extra2"
+    release_multilib = root / "repo" / "release-multilib"
+    packages = (
+        read_db(release / "vimusl.db", "vimusl")
+        + read_db(release_extra / "vimusl-extra.db", "v1-extra")
+        + read_db(release_extra2 / "vimusl-extra2.db", "v1-extra2")
+        + read_db(release_multilib / "vimusl-multilib.db", "v1-multilib")
     )
     packages.sort(key=lambda p: str(p["name"]).lower())
     counts = {
         "total": len(packages),
         "core": sum(1 for p in packages if p["repo"] == "vimusl"),
         "extra": sum(1 for p in packages if p["repo"] == "v1-extra"),
+        "extra2": sum(1 for p in packages if p["repo"] == "v1-extra2"),
+        "multilib": sum(1 for p in packages if p["repo"] == "v1-multilib"),
     }
     docs = root / "docs"
     docs.mkdir(parents=True, exist_ok=True)
@@ -69,7 +76,8 @@ def generate_site(root: Path = ROOT) -> Path:
     }
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"site: wrote {out.relative_to(root)} ({counts['total']} packages: "
-          f"{counts['core']} vimusl + {counts['extra']} v1-extra)", flush=True)
+          f"{counts['core']} vimusl + {counts['extra']} v1-extra + "
+          f"{counts['extra2']} v1-extra2 + {counts['multilib']} v1-multilib)", flush=True)
     return out
 
 

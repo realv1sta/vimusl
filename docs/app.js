@@ -8,11 +8,11 @@
   const toastEl = document.getElementById('toast');
 
   let packages = [];
-  let counts = { total: 0, core: 0, extra: 0 };
+  let counts = { total: 0, core: 0, extra: 0, extra2: 0, multilib: 0 };
   let generated = '';
   let toastTimer = null;
 
-  const repoLabel = (repo) => (repo === 'v1-extra' ? 'extra' : 'core');
+  const repoLabel = (repo) => (repo === 'v1-extra' ? 'extra' : repo === 'v1-extra2' ? 'extra2' : repo === 'v1-multilib' ? 'multilib' : 'core');
 
   function toast(msg) {
     toastEl.textContent = msg;
@@ -91,7 +91,7 @@
       version.textContent = pkg.version;
 
       const badge = document.createElement('span');
-      badge.className = 'badge' + (pkg.repo === 'v1-extra' ? ' extra' : '');
+      badge.className = 'badge' + (pkg.repo === 'v1-extra' ? ' extra' : pkg.repo === 'v1-extra2' ? ' extra2' : pkg.repo === 'v1-multilib' ? ' multilib' : '');
       badge.textContent = repoLabel(pkg.repo);
       badge.title = pkg.repo;
 
@@ -108,7 +108,7 @@
     if (terms.length || repoFilter !== 'all') {
       statusEl.textContent = `${scored.length.toLocaleString()} matching package${scored.length === 1 ? '' : 's'}`;
     } else {
-      statusEl.textContent = `${counts.total.toLocaleString()} packages · ${counts.core.toLocaleString()} core · ${counts.extra.toLocaleString()} extra`;
+      statusEl.textContent = `${counts.total.toLocaleString()} packages · ${counts.core.toLocaleString()} core · ${counts.extra.toLocaleString()} extra · ${(counts.extra2 || 0).toLocaleString()} extra2 · ${(counts.multilib || 0).toLocaleString()} multilib`;
     }
     const params = new URLSearchParams();
     if (qEl.value.trim()) params.set('q', qEl.value.trim());
@@ -141,7 +141,7 @@
     })
     .then((data) => {
       packages = data.packages || [];
-      counts = data.counts || { total: packages.length, core: 0, extra: 0 };
+      counts = data.counts || { total: packages.length, core: 0, extra: 0, extra2: 0, multilib: 0 };
       generated = data.generated || '';
       subEl.textContent = `${counts.total.toLocaleString()} packages in the vimusl musl repository` +
         (generated ? ` · updated ${generated}` : '');

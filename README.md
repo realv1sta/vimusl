@@ -13,11 +13,11 @@ https://github.com/realv1sta/vimusl/releases/latest/download
 
 Package search: https://realv1sta.github.io/vimusl/
 
-The static search site lives in `docs/` and covers every package in both
-`vimusl` and `v1-extra`.  `scripts/split_release.py` runs
-`scripts/generate_site.py` after every build, regenerating
-`docs/packages.json` from both pacman databases so newly added packages show
-up on the next site update.
+The static search site lives in `docs/` and covers every package in all four
+repositories (`vimusl`, `v1-extra`, `v1-extra2` and `v1-multilib`).
+`scripts/split_release.py` runs `scripts/generate_site.py` after every build,
+regenerating `docs/packages.json` from the pacman databases so newly added
+packages show up on the next site update.
 
 ## What this repository is (and is not)
 
@@ -50,28 +50,44 @@ Arch-like names, meta package closures and configuration:
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
 | `vimusl-gaming` | Optional gaming/emulation meta package: Lutris, RetroArch with curated libretro cores, Wine/winetricks, GameScope, MangoHud, vkBasalt, PCSX2, PPSSPP, Dolphin, PrismLauncher, ScummVM, DOSBox Staging and GameMode |
 | `vimusl-wm-hyprland`, `vimusl-wm-sway`, `vimusl-wm-classic` | Optional window-manager meta packages: Hyprland + Hyprland tools/portals, Sway + Sway tools/portals, and River/Wayfire/Labwc/i3/Openbox with bars and launchers |
-| `vimusl-desktop-cinnamon`, `vimusl-desktop-gnome`, `vimusl-desktop-mate`, `vimusl-desktop-lxqt` | Optional desktop-environment meta packages; Cinnamon/MATE/LXQt use LightDM/elogind via `vimusl-lightdm`, GNOME uses GDM via `gdm`/`gdm-openrc` |
+| `vimusl-desktop-cinnamon`, `vimusl-desktop-gnome`, `vimusl-desktop-lxde`, `vimusl-desktop-mate`, `vimusl-desktop-lxqt` | Optional desktop-environment meta packages; Cinnamon/LXDE/MATE/LXQt use LightDM/elogind via `vimusl-lightdm`, GNOME uses GDM via `gdm`/`gdm-openrc` |
+| `vimusl-desktop-lxde`, `lxpanel`, `lxde-common`, ... | Complete LXDE set in `v1-extra2`: GTK3 builds of `lxpanel`, `lxde-common`, `lxde-icon-theme`, `lxmenu-data`, `lxrandr`, `lxinput`, `lxtask`, `gpicview`, `lxhotkey` plus `lxappearance`, `lxsession`, `lxterminal`, `lxdm` and the LXDE meta package |
+| `ptyxis`, `vte3-gtk4` | Container-oriented GTK4 terminal (Ptyxis 50.1) in `v1-extra2` |
+| `vimusl-multilib`, `lib32-*` | 32-bit compatibility layer in `v1-multilib`: Alpine x86 libraries relocated to `/usr/lib32` with `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2` (gcompat), plus X11/Wayland/Mesa/ALSA/PulseAudio/SDL2 runtime |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, yellow trunk), presets, completions, man page and license |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
 Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
-dinit or runit as the init system.  There is no glibc and no second repository
-enabled in the target's `/etc/pacman.conf`.
+dinit or runit as the init system.  The 64-bit base system has no glibc;
+`/etc/pacman.conf` enables the four `vimusl` repositories, and the optional
+`vimusl-multilib` repository provides a 32-bit `gcompat` compatibility layer
+for glibc-linked i686 binaries.
 
 Additional notes:
 
-- The repository is curated: `v1` contains the base/desktop/bootloader/GPU/
-  kernel dependency closure (997 packages), while `v1-extra` contains the
-  optional desktop packages, daily-driver applications, the Wayland desktop
-  stack, glibc compatibility packages, the ported ELOV collection and their
-  dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
-  window managers, Cinnamon/GNOME/MATE/LXQt desktop environments, the
-  experimental NVIDIA driver stack and its private dependencies (996 packages
-  total).  Altogether there are 1993 packages.  GitHub limits a release to
-  1,000 assets, so `v1` carries its database/checksum files (1000 assets) and
-  `v1-extra` carries its database/files/checksum files and the installer cache
-  bundle (1000 assets); both are configured in `config/pacman.conf` and the
-  installed mirrorlists.
+- The repository is curated across four GitHub releases because GitHub limits
+  a release to 1,000 assets:
+  - `v1` (latest) contains the base/desktop/bootloader/GPU/kernel dependency
+    closure (997 packages + `vimusl.db`, `vimusl.files`, `SHA256SUMS` = 1000
+    assets).
+  - `v1-extra` contains optional desktop packages, daily-driver applications,
+    the Wayland desktop stack, glibc compatibility packages, the ported ELOV
+    collection and dependencies, Wi-Fi/regulatory firmware split packages,
+    gaming packages, window managers, Cinnamon/GNOME/MATE/LXQt desktop
+    environments, the experimental NVIDIA driver stack and its private
+    dependencies (996 packages + database/files + installer cache bundle +
+    `SHA256SUMS` = 1000 assets).
+  - `v1-extra2` is the overflow optional release for new packages that no
+    longer fit in `v1-extra`: complete LXDE (including its missing upstream
+    components), Ptyxis and `vte3-gtk4` (17 packages + database/files +
+    `SHA256SUMS` = 20 assets).
+  - `v1-multilib` contains the 32-bit compatibility layer: `vimusl-multilib`
+    plus 100 `lib32-*` packages (101 packages + database/files + `SHA256SUMS`
+    = 104 assets).
+
+  Altogether there are 2111 packages.  All four repositories are configured
+  in `config/pacman.conf`, in the installed `/etc/pacman.conf`/mirrorlists
+  shipped by `vimusl-release`, and by the Visnux installer.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
   `neovim`, `vim`, `helix`, `tmux`, `zellij`, `fzf`, `ripgrep`, `fd`, `bat`,
@@ -102,6 +118,27 @@ Additional notes:
   `sys-update`, `victo`, `wedding` and `xpen`.  The existing `fastfetch` and
   `vsx-kernel`/`vsx-kernel-headers` already cover the ELOV fork/kernel
   packages; the old `visnux` kernel and headers are intentionally not ported.
+- Complete LXDE and Ptyxis are published in `v1-extra2`.  LXDE includes
+  upstream GTK3 builds of `lxpanel` 0.11.1, `lxde-common` 0.99.4,
+  `lxde-icon-theme` 0.5.2, `lxmenu-data` 0.1.7, `lxrandr` 0.3.3,
+  `lxinput` 0.3.6, `lxtask` 0.1.12, `gpicview` 0.3.1 and `lxhotkey` 0.1.2,
+  plus Alpine's `lxappearance`, `lxsession`, `lxterminal`, `lxdm` and
+  `lxdm-openrc`, orchestrated by `vimusl-desktop-lxde`.  The meta package
+  defaults to LightDM (through `vimusl-lightdm`) so PAM/elogind creates a
+  proper logind session and `XDG_RUNTIME_DIR`; LXDM is installed as part of
+  the complete set (with OpenRC, dinit and runit service definitions) and can
+  be enabled manually, but Alpine's LXDM build lacks PAM session support.
+  Ptyxis 50.1 is available as `sudo pacman -S ptyxis`.
+- 32-bit multilib support is published in `v1-multilib` as `[vimusl-multilib]`.
+  `sudo pacman -S vimusl-multilib` installs `lib32-musl`, `lib32-gcompat`,
+  `lib32-libstdc++`, X11/Wayland/Mesa/ALSA/PulseAudio/SDL2/Vulkan-loader and
+  their dependencies.  Alpine x86 packages are repackaged under `lib32-*`
+  names with shared libraries relocated into `/usr/lib32`; the 32-bit loaders
+  live at the unique paths `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2`,
+  and `/etc/ld-musl-i386.path` directs 32-bit musl lookup to `/usr/lib32`.
+  `lib32-gcompat`'s loader stub is patched to preload `/usr/lib32/compat.so`
+  so 32-bit glibc-linked binaries work without conflicting with the 64-bit
+  `gcompat` package.  Individual `lib32-*` packages can be installed directly.
 - Display managers get a clean tty1: the musl installer and the
   `vimusl-release` upgrade hook comment out the `/etc/inittab` tty1 getty,
   drop runit/dinit tty1 getty wiring when a desktop is installed, and make the
@@ -144,13 +181,16 @@ Additional notes:
   `sudo pacman -S vimusl-gaming`, `sudo pacman -S vimusl-wm-hyprland`,
   `sudo pacman -S vimusl-wm-sway`, `sudo pacman -S vimusl-wm-classic`,
   `sudo pacman -S vimusl-desktop-cinnamon`, `sudo pacman -S vimusl-desktop-gnome`,
-  `sudo pacman -S vimusl-desktop-mate` or `sudo pacman -S vimusl-desktop-lxqt`.
-  Individual packages from each set can also be installed directly.  All
-  desktop metas depend on `vimusl-desktop-base`, `vimusl-gpu`, `dbus-x11` and
-  `gnome-keyring`; Cinnamon/MATE/LXQt also depend on `vimusl-lightdm` (LightDM,
-  elogind and seatd for OpenRC, dinit and runit), while GNOME uses GDM
-  (`gdm`/`gdm-openrc`) and its install script enables GDM and disables
-  LightDM/SDDM links for OpenRC, dinit and runit.  GNOME uses its Wayland GDM
+  `sudo pacman -S vimusl-desktop-mate`, `sudo pacman -S vimusl-desktop-lxqt`
+  or `sudo pacman -S vimusl-desktop-lxde`.  Some of these live in the
+  `v1-extra2` overflow release, and `sudo pacman -S ptyxis` installs the GTK4
+  terminal.  Individual packages from each set can also be installed directly.
+  All desktop metas depend on `vimusl-desktop-base`, `vimusl-gpu`, `dbus-x11`
+  and `gnome-keyring`; Cinnamon/LXDE/MATE/LXQt also depend on
+  `vimusl-lightdm` (LightDM, elogind and seatd for OpenRC, dinit and runit),
+  while GNOME uses GDM (`gdm`/`gdm-openrc`) and its install script enables GDM
+  and disables LightDM/SDDM links for OpenRC, dinit and runit.  The LXDE meta
+  installs LXDM too but defaults to LightDM for a proper PAM/logind session.  GNOME uses its Wayland GDM
   session; a small Visnux SVG wallpaper and schema override replace the large
   `gnome-backgrounds` package, and a few optional GNOME helpers (OBEX transfer,
   CUPS helper, OpenRC settings daemon, GStreamer recording plugins) are omitted
@@ -388,22 +428,28 @@ python3 scripts/build_repo.py --jobs 8 --zstd-level 9
 python3 scripts/split_release.py
 ```
 
-`build_repo.py` produces a full staging tree; `split_release.py` splits it
-according to `[release_extra].packages` plus the `extra_only` closure recorded
-for `[extra_packages].roots` in `build.toml`, and generates both pacman
-databases.  Outputs:
+`build_repo.py` produces a full staging tree and builds the 32-bit multilib
+packages from Alpine's x86 repository; `split_release.py` splits it according
+to `[release_extra]`, the `extra_only`/`extra2_only` closures recorded for
+`[extra_packages]`/`[extra_packages2]` roots, and `build/multilib.json`, and
+generates all pacman databases.  Outputs:
 
-- `repo/x86_64/` — all `.pkg.tar.zst` packages plus `vimusl.db`/`vimusl.files`
-  and `vimusl-extra.db`/`vimusl-extra.files` for local testing
+- `repo/x86_64/` — all `.pkg.tar.zst` packages plus local `vimusl`,
+  `vimusl-extra`, `vimusl-extra2` and `vimusl-multilib` databases
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
-  `vimusl.files`, `SHA256SUMS` and 997 core packages
+  `vimusl.files`, `SHA256SUMS` and 997 core packages (1000 assets)
 - `repo/release-extra/` — optional `v1-extra` staging containing
   `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 996 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1064 base/desktop/glibc-compat packages)
-- `build/closure.json` — resolved package closure and virtual dependency choices
+  1064 base/desktop/glibc-compat packages; 1000 assets)
+- `repo/release-extra2/` — `v1-extra2` staging with LXDE, Ptyxis and
+  `vte3-gtk4` (17 packages + database/files/SHA = 20 assets)
+- `repo/release-multilib/` — `v1-multilib` staging with 100 `lib32-*` packages
+  plus `vimusl-multilib` (101 packages + database/files/SHA = 104 assets)
+- `build/closure.json`, `build/multilib.json` — resolved package closures and
+  virtual dependency choices
 - `docs/` — static package search site (`index.html`, `style.css`, `app.js`)
-  and generated `packages.json` covering all packages in both repositories
+  and generated `packages.json` covering all packages in all four repositories
 
 The Alpine index includes `main`, `community` and `testing`; `testing` supplies
 the musl-native `electron` and `vscodium` packages.
@@ -484,10 +530,12 @@ without downloading.
 
 ## Verification
 
-The current build (1993 packages) has been tested with:
+The current build (2111 packages) has been tested with:
 
-- Edge refresh: dependency closure resolves all 1899 Alpine packages, 55
-  custom packages and 39 external packages, and a fresh Xfce + OpenRC install
+- Edge refresh: main dependency closure resolves 1906 Alpine packages, 65
+  custom packages and 39 external packages, plus 101 multilib packages (100
+  `lib32-*` packages and the `vimusl-multilib` meta), and a fresh Xfce +
+  OpenRC install
   was boot-tested in QEMU with a password login through LightDM (all Xfce
   session processes running and an active seat0 logind session).  The same
   Xfce + LightDM password login was repeated after the GLVND-enabled Mesa and
@@ -516,8 +564,22 @@ The current build (1993 packages) has been tested with:
   reach their desktops (MATE panel/caja and the LXQt session); GNOME 51 logs
   in through GDM's Wayland session in QEMU with `gnome-shell`, `mutter`,
   `Xwayland`, `xdg-desktop-portal-gnome` and the Visnux SVG wallpaper active.
-  KDE/Xfce/Cinnamon/MATE/LXQt/GNOME metas declare the common desktop base,
-  GPU drivers, session bus, keyring and display-manager dependencies.
+  KDE/Xfce/Cinnamon/LXDE/MATE/LXQt/GNOME metas declare the common desktop
+  base, GPU drivers, session bus, keyring and display-manager dependencies.
+- LXDE and Ptyxis: a fresh `vimusl-desktop-lxde` + `ptyxis` + `vimusl-multilib`
+  pacstrap was boot-tested in QEMU with OpenRC and LightDM.  LightDM starts
+  Xorg and autologin creates an active logind session; `lxsession`,
+  `openbox`, `lxpanel`, `pcmanfm --desktop` and `lxpolkit` stay running, and
+  the screenshot shows the LXDE wallpaper and panel.  `ptyxis --version`
+  reports 50.1 with GTK 4.24.2.  LXDM/lxdm-openrc are installed by the meta
+  package with OpenRC/dinit/runit units, but are left disabled by default.
+- Multilib: a fresh target installing `vimusl-multilib` contains
+  `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
+  `/etc/ld-musl-i386.path`.  A 32-bit musl `busybox` runs, a 32-bit musl
+  `curl` dynamically loads OpenSSL, zlib, brotli, zstd, c-ares, libidn2,
+  libpsl and nghttp2 from `/usr/lib32` and prints its version, and a 32-bit
+  glibc executable linked against `/lib/ld-linux.so.2` prints `hello glibc32`
+  through the relocated `lib32-gcompat` loader.
 - Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
@@ -585,7 +647,7 @@ The current build (1993 packages) has been tested with:
 
 The repository is served from GitHub Releases under `realv1sta/vimusl`.
 GitHub allows at most 1,000 assets per release, so the published repository is
-split into two pacman repositories:
+split into four pacman repositories:
 
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages (1000 assets total);
@@ -594,18 +656,24 @@ split into two pacman repositories:
   packages (including the Wi-Fi/regulatory firmware split packages required by
   `linux-firmware`, gaming, window managers, extra desktop environments
   including GNOME, and the NVIDIA stack) and the installer cache bundle
-  (1000 assets total).
+  (1000 assets total);
+- `[vimusl-extra2]` in the `v1-extra2` prerelease: `vimusl-extra2.db`,
+  `vimusl-extra2.files`, `SHA256SUMS` and 17 LXDE/Ptyxis packages (20 assets
+  total);
+- `[vimusl-multilib]` in the `v1-multilib` prerelease: `vimusl-multilib.db`,
+  `vimusl-multilib.files`, `SHA256SUMS` and 101 multilib packages (104 assets
+  total).
 
-`config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
-matching files in `packages/vimusl-release/files/etc/` define both repositories.
-The installer writes both `[vimusl]` and `[vimusl-extra]` sections into its
+`config/pacman.conf`, `config/mirrorlist{,-extra,-extra2,-multilib}` and the
+matching files in `packages/vimusl-release/files/etc/` define all four
+repositories.  The installer writes all four `[vimusl*]` sections into its
 temporary pacman config.
 
 After `build_repo.py`, run `scripts/split_release.py`, then upload changed/new
-files from `repo/release/` to `v1` and from `repo/release-extra/` to
-`v1-extra` (using `gh release upload --clobber` or the API one file at a time so
-neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
-`v1-extra` as a prerelease, and remove stale assets from both.
+files from `repo/release{,-extra,-extra2,-multilib}/` to `v1`, `v1-extra`,
+`v1-extra2` and `v1-multilib` (using `gh release upload --clobber` or the API
+one file at a time so no release exceeds 1,000 assets).  Keep `v1` as the
+latest release and the other three as prereleases, and remove stale assets.
 
 `v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1064
 base/desktop packages (currently 2,137,866,240 bytes, about 1.99 GiB, under
@@ -644,11 +712,17 @@ through `[vimusl-extra]` are fetched normally from the release.
 - Alpine's `iso-codes-lang` package is broken upstream (it currently contains
   only 465 dangling `.mo` symlinks and no translation files), so it is excluded
   from the repository; KDE's `ki18n` works without those missing translations.
-- Because of GitHub's 1,000-asset limit, optional desktop packages are in the
-  `[vimusl-extra]` repository stored in the `v1-extra` prerelease; targets need
-  both repository sections (the current `vimusl-release` config/mirrorlists and
-  installer provide both).  Limine omits cross-architecture EFI and CD/PXE
-  images.
+- Because of GitHub's 1,000-asset limit, optional desktop packages are spread
+  across `[vimusl-extra]`/`v1-extra` and `[vimusl-extra2]`/`v1-extra2`, while
+  32-bit libraries are in `[vimusl-multilib]`/`v1-multilib`; targets need all
+  four repository sections (the current `vimusl-release` config/mirrorlists
+  and installer provide them).  Limine omits cross-architecture EFI and
+  CD/PXE images.
+- Multilib currently covers 32-bit musl and glibc-compat C/C++ runtime,
+  X11/Wayland, Mesa/EGL/GL, ALSA, PulseAudio, SDL2 and Vulkan-loader.  It does
+  not yet include full 32-bit GTK/Qt toolkits, 32-bit Vulkan ICDs or 32-bit
+  Wine/Steam; `lib32-*` packages are x86_64 pacman packages with 32-bit
+  payloads and are only supported on x86_64 installations.
 - External kernel headers are repackaged from Arch/VSX packages; their
   glibc-built host tools are replaced with Alpine's musl-built tools.  Building
   out-of-tree modules also requires `base-devel` (GCC/make/Perl) in the target.

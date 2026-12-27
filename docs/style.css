@@ -130,6 +130,8 @@ h1 span {
   letter-spacing: 0.04em;
 }
 .pkg .badge.extra { background: #3a2f12; color: var(--extra); }
+.pkg .badge.extra2 { background: #2f2a3f; color: #b9a8ff; }
+.pkg .badge.multilib { background: #12313a; color: #7dd3fc; }
 .pkg .desc { flex-basis: 100%; color: var(--muted); font-size: 13px; margin-top: -4px; }
 
 .empty { color: var(--muted); padding: 16px 4px; }

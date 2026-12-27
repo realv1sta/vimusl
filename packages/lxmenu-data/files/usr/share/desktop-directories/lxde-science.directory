@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Directory
+Name=Science
+Name[ca]=Ciència
+Name[de]=Wissenschaft
+Name[en_CA]=Science & Maths
+Name[pt]=Ciência
+Name[ru]=Наука
+Name[zh_CN]=科学
+Comment=Scientific software
+Comment[ca]=Programari científic
+Comment[de]=Wissenschaftliche Programme
+Comment[pt]=Software científico
+Comment[ru]=Научное программное обеспечение
+Comment[zh_CN]=科学软件
+Icon=applications-science

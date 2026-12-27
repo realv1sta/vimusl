@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Directory
+Name=Multimedia
+Name[ca]=Multimèdia
+Name[de]=Multimedia
+Name[pt]=Multimédia
+Name[ru]=Мультимедиа
+Name[sv]=Multimedia
+Name[zh_CN]=多媒体
+Comment=Audio and video applications
+Comment[ca]=Aplicacions d'àudio i vídeo
+Comment[de]=Audio- und Videoanwendungen
+Comment[pt]=Aplicações de áudio e vídeo
+Comment[ru]=Аудио и видео приложения
+Comment[zh_CN]=音频和视频应用程序
+Icon=applications-multimedia

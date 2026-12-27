@@ -552,6 +552,27 @@ depend() {
 }
 """
 
+[overrides.lxdm]
+# Use the LXDE wallpaper shipped by lxde-common as the greeter background and
+# make startlxde the default session.
+[overrides.lxdm.file_replace]
+"etc/lxdm/lxdm.conf" = [
+    ["bg=/usr/share/backgrounds/default.png", "bg=/usr/share/lxde/wallpapers/lxde_blue.jpg"],
+    ["# session=/usr/bin/startlxde", "session=/usr/bin/startlxde"],
+]
+
+[overrides.lxdm-openrc]
+# LXDM must wait for D-Bus/elogind so the X session is registered with
+# logind/polkit before LXDE starts.
+[overrides.lxdm-openrc.file_appends]
+"etc/init.d/lxdm" = """
+# vimusl: wait for dbus/elogind before starting LXDM.
+depend() {
+	provide display-manager
+	need localmount dbus elogind
+}
+"""
+
 [overrides.udisks2]
 add_depends = ["udisks2-openrc"]
 
@@ -1016,6 +1037,58 @@ roots = [
     "zoxide",
     "zsh",
 ]
+
+[extra_packages2]
+# LXDE, its missing upstream components, and Ptyxis live in the v1-extra2
+# overflow release because v1 and v1-extra are at the 1000-asset limit.
+custom = [
+    "lxpanel",
+    "lxrandr",
+    "lxinput",
+    "lxtask",
+    "gpicview",
+    "lxhotkey",
+    "lxde-common",
+    "lxmenu-data",
+    "lxde-icon-theme",
+    "vimusl-desktop-lxde",
+]
+roots = [
+    "lxappearance",
+    "lxsession",
+    "lxterminal",
+    "lxdm",
+    "lxdm-openrc",
+    "ptyxis",
+]
+
+[multilib]
+# 32-bit compatibility repository: Alpine x86 packages are repackaged under
+# lib32-* names with shared libraries relocated to /usr/lib32.  The 32-bit
+# musl and glibc-compat loaders use non-conflicting /lib paths and
+# /etc/ld-musl-i386.path directs their library lookup to /usr/lib32.
+branch = "edge"
+repos = ["main", "community", "testing"]
+arch = "x86"
+prefix = "lib32-"
+libdir = "usr/lib32"
+roots = [
+    "musl", "gcompat", "libstdc++", "libgcc", "zlib",
+    "libx11", "libxext", "libxrender", "libxrandr", "libxfixes", "libxi",
+    "libxcomposite", "libxdamage", "libxcursor", "libxinerama", "libxxf86vm",
+    "libxtst", "libxscrnsaver", "libxshmfence", "libxcb", "libxau", "libxdmcp",
+    "libbsd", "libmd", "libxkbcommon", "wayland", "libdrm", "eudev-libs",
+    "libinput", "mesa", "mesa-gl", "mesa-egl", "mesa-gbm", "mesa-dri-gallium",
+    "alsa-lib", "libpulse", "libpng", "libjpeg-turbo", "giflib", "tiff",
+    "freetype", "fontconfig", "expat", "libogg", "libvorbis", "opus", "flac",
+    "libsndfile", "dbus-libs", "glib", "libcurl", "libcrypto3", "libssl3",
+    "sdl2", "sdl2_image", "sdl2_mixer", "sdl2_ttf", "openal-soft",
+    "vulkan-loader",
+]
+[multilib.meta]
+name = "vimusl-multilib"
+version = "1-1"
+desc = "32-bit multilib runtime meta package for vimusl (lib32 musl/glibc-compat, X11, Wayland, Mesa, ALSA, PulseAudio, SDL2)"
 
 [epochs]
 # Packages whose previous edge release version was newer than the pinned v3.25

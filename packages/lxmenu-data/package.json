@@ -1,0 +1,11 @@
+{
+  "name": "lxmenu-data",
+  "version": "0.1.7-1",
+  "desc": "Desktop menu data for LXDE",
+  "url": "https://github.com/lxde/lxmenu-data",
+  "license": [
+    "GPL-2.0-or-later"
+  ],
+  "arch": "any",
+  "depends": []
+}

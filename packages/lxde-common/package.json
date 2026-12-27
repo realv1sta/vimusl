@@ -1,0 +1,26 @@
+{
+  "name": "lxde-common",
+  "version": "0.99.4-1",
+  "desc": "LXDE default configuration, sessions and scripts",
+  "url": "https://github.com/lxde/lxde-common",
+  "license": [
+    "GPL-2.0-or-later",
+    "LGPL-2.1-or-later"
+  ],
+  "arch": "any",
+  "depends": [
+    "lxpanel",
+    "lxde-icon-theme",
+    "lxmenu-data",
+    "lxsession",
+    "lxappearance",
+    "lxrandr",
+    "lxinput",
+    "lxtask",
+    "lxterminal",
+    "gpicview",
+    "lxhotkey",
+    "pcmanfm",
+    "openbox"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "lxinput",
+  "version": "0.3.6-1",
+  "desc": "Keyboard and mouse configuration tool for LXDE (GTK3 build)",
+  "url": "https://github.com/lxde/lxinput",
+  "license": [
+    "GPL-2.0-or-later"
+  ],
+  "arch": "x86_64",
+  "depends": [
+    "gtk+3.0",
+    "libxi"
+  ]
+}

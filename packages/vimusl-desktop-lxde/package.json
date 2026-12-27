@@ -1,0 +1,40 @@
+{
+  "name": "vimusl-desktop-lxde",
+  "version": "1-1",
+  "desc": "LXDE desktop environment meta package for vimusl (LightDM + LXDM optional, elogind)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-base",
+    "vimusl-gpu",
+    "dbus-x11",
+    "gnome-keyring",
+    "xdg-desktop-portal",
+    "xdg-desktop-portal-gtk",
+    "elogind",
+    "elogind-openrc",
+    "seatd",
+    "seatd-openrc",
+    "lxdm",
+    "lxdm-openrc",
+    "lxde-common",
+    "lxpanel",
+    "lxmenu-data",
+    "lxde-icon-theme",
+    "lxsession",
+    "lxterminal",
+    "lxappearance",
+    "lxrandr",
+    "lxinput",
+    "lxtask",
+    "gpicview",
+    "lxhotkey",
+    "pcmanfm",
+    "openbox",
+    "polkit-gnome",
+    "vimusl-lightdm"
+  ]
+}

@@ -1,0 +1,8 @@
+#%PAM-1.0
+# lxdm does not ship a PAM service file in Alpine.  Use the standard base
+# stack so pam_elogind creates /run/user/$UID, registers the logind session
+# and sets XDG_RUNTIME_DIR before LXDE starts (required by pcmanfm).
+auth      include base-auth
+account   include base-account
+password  include base-password
+session   include base-session

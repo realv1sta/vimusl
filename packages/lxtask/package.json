@@ -1,0 +1,13 @@
+{
+  "name": "lxtask",
+  "version": "0.1.12-1",
+  "desc": "Lightweight task manager for LXDE (GTK3 build)",
+  "url": "https://github.com/lxde/lxtask",
+  "license": [
+    "GPL-2.0-or-later"
+  ],
+  "arch": "x86_64",
+  "depends": [
+    "gtk+3.0"
+  ]
+}

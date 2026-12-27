@@ -28,7 +28,7 @@ _visnux_default_shell_post() {
 # elogind.  Free tty1 from getty and make OpenRC's sddm service depend on
 # elogind when a display manager is installed.
 _visnux_display_manager_post() {
-    if [ ! -x /usr/bin/sddm ] && [ ! -x /usr/bin/lightdm ] && [ ! -x /usr/sbin/gdm ]; then
+    if [ ! -x /usr/bin/sddm ] && [ ! -x /usr/bin/lightdm ] && [ ! -x /usr/sbin/gdm ] && [ ! -x /usr/sbin/lxdm ]; then
         return 0
     fi
     if [ -f /etc/inittab ] && grep -q '^tty1::respawn:/sbin/getty' /etc/inittab; then
@@ -40,7 +40,7 @@ _visnux_display_manager_post() {
     if [ -f /etc/dinit.d/gettys ]; then
         sed -i '/^depends-on[[:space:]]*=[[:space:]]*getty@tty1$/d' /etc/dinit.d/gettys
     fi
-    for svc in sddm lightdm; do
+    for svc in sddm lightdm lxdm; do
         if [ -f "/etc/init.d/$svc" ] && ! grep -q 'need .*elogind' "/etc/init.d/$svc"; then
             sed -i 's/need dbus localmount/need dbus localmount elogind/' "/etc/init.d/$svc"
             sed -i 's/need localmount dbus/need localmount dbus elogind/' "/etc/init.d/$svc"
