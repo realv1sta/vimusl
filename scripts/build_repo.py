@@ -973,6 +973,19 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
             data += addition.encode()
             target.write_bytes(data)
 
+        # Replace exact text snippets in upstream text files if requested.
+        for rel, replacements in ov.get("file_replace", {}).items():
+            target = stage / safe_relpath(rel)
+            if not target.is_file():
+                raise RuntimeError(f"{pkg.name}: cannot replace text in missing file {rel}")
+            data = target.read_text()
+            for old, new in replacements:
+                count = data.count(old)
+                if count != 1:
+                    raise RuntimeError(f"{pkg.name}: expected exactly one occurrence of {old!r} in {rel}, found {count}")
+                data = data.replace(old, new)
+            target.write_text(data)
+
         # Patch hard-coded paths/properties in upstream binaries if requested.
         for rel, patches in ov.get("binary_patches", {}).items():
             target = stage / safe_relpath(rel)

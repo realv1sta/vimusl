@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Cinnamon (Software Rendering)
+Comment=This session logs you into Cinnamon in software/2D mode
+Exec=/usr/bin/visnux-cinnamon2d-session
+TryExec=/usr/bin/cinnamon
+Icon=
+Type=XSession

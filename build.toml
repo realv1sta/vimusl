@@ -769,7 +769,16 @@ add_depends = [
     "libaccountsservice",
     "nemo",
 ]
-version_override = "6.8.4-r3"
+version_override = "6.8.4-r4"
+
+[overrides.cinnamon.file_replace]
+# Without systemd/ConsoleKit, cinnamon-session reports an empty SessionId,
+# which makes Cinnamon think its polkit-agent registration failed and restart
+# the whole shell every 5 seconds.  When the session manager has no session id
+# (as on elogind systems), keep the native logind registration instead.
+"usr/share/cinnamon/js/ui/polkitAuthenticationAgent.js" = [
+    ["if (procSessionId !== csSessionId) {", "if (csSessionId && procSessionId !== csSessionId) {"],
+]
 
 [overrides.cinnamon-session]
 # cinnamon-session launches/uses dbus-launch, which Alpine splits into
