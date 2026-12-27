@@ -3,37 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>vimusl package search</title>
+  <title>vimusl packages</title>
   <meta name="description" content="Search all packages in the vimusl musl pacman repository.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <header>
-      <h1>vimusl <span>package search</span></h1>
-      <p class="sub" id="sub">Loading packages…</p>
-    </header>
-
-    <div class="searchbar">
-      <input id="q" type="search" placeholder="Search packages…  (press /)" autocomplete="off" spellcheck="false" aria-label="Search packages" autofocus>
-      <select id="repo" aria-label="Repository">
-        <option value="all">All repos</option>
-        <option value="vimusl">vimusl (core)</option>
-        <option value="v1-extra">v1-extra</option>
-      </select>
-    </div>
-
-    <div class="status" id="status"></div>
-    <ul class="packages" id="list"></ul>
-    <p class="empty" id="empty" hidden>No packages match your search.</p>
-
-    <footer>
-      <p>Click a package to copy its install command.</p>
-      <p>Install with <code>sudo pacman -S &lt;package&gt;</code> · update with <code>sudo pacman -Syu</code></p>
-      <p class="muted">Repositories: <a href="https://github.com/realv1sta/vimusl/releases/latest">vimusl</a> · <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-extra">v1-extra</a></p>
-    </footer>
+    <img class="logo" src="visnux.svg" alt="Visnux logo">
+    <h1>vimusl packages</h1>
+    <input id="q" type="search" placeholder="Search packages…" autocomplete="off" spellcheck="false" aria-label="Search packages" autofocus>
+    <p id="count">Loading…</p>
+    <ul id="list"></ul>
   </main>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>
