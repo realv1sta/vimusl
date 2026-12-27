@@ -66,11 +66,11 @@ Additional notes:
   stack, glibc compatibility packages, the ported ELOV collection and their
   dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
   window managers, Cinnamon/MATE/LXQt desktop environments, the experimental
-  NVIDIA driver stack and its private dependencies (959 packages total).
-  Altogether there are 1956 packages.  GitHub limits a release to 1,000
+  NVIDIA driver stack and its private dependencies (960 packages total).
+  Altogether there are 1957 packages.  GitHub limits a release to 1,000
   assets, so `v1` also carries its database/checksum files (1000 assets) and
   `v1-extra` carries its database/files/checksum files and the installer cache
-  bundle (963 assets); both are configured in `config/pacman.conf` and the
+  bundle (964 assets); both are configured in `config/pacman.conf` and the
   installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
@@ -153,12 +153,14 @@ Additional notes:
   `libgnomekbd-3.28.1-3`, which return 404), refresh the repository databases
   with `sudo rm -f /var/lib/pacman/sync/vimusl* && sudo pacman -Sy` (or
   `sudo pacman -Syu`) before installing.  The current Cinnamon packages are
-  `cinnamon 6.8.4-1`, `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.
-  `cinnamon` 6.8.4-1 depends on `cinnamon-settings-daemon`,
-  `cinnamon-control-center`, `cinnamon-screensaver` and `nemo`, so installing
-  the `cinnamon` package directly now installs its GSettings schemas and
-  components instead of aborting with a missing
-  `org.cinnamon.settings-daemon.peripherals.touchscreen` schema.
+  `cinnamon 6.8.4-2`, `cinnamon-session 6.8.0-0`,
+  `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.  `cinnamon` 6.8.4-2
+  depends on `cinnamon-session`, `cinnamon-settings-daemon`,
+  `cinnamon-control-center`, `cinnamon-screensaver` and `nemo`, and
+  `cinnamon-session` pulls `dbus-x11` for `dbus-launch`.  This fixes both the
+  missing `org.cinnamon.settings-daemon.peripherals.touchscreen` schema and
+  the immediate logout loop (`cinnamon-session: not found`, then
+  `No session bus and could not exec dbus-launch`) after login.
 - The installer's Base/TTY option now installs `vimusl-desktop-base` (Xorg,
   PipeWire, NetworkManager, fonts, `ncurses`/`clear`), `sof-firmware` and the
   selected GPU driver set (`$GPU_PKGS`, including Mesa and Vulkan/VA-API
@@ -381,7 +383,7 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 959 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 960 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1064 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
@@ -467,7 +469,7 @@ without downloading.
 
 ## Verification
 
-The current build (1956 packages) has been tested with:
+The current build (1957 packages) has been tested with:
 
 - Edge refresh: dependency closure resolves all 1863 Alpine packages, 54
   custom packages and 39 external packages, and a fresh Xfce + OpenRC install
@@ -483,13 +485,16 @@ The current build (1956 packages) has been tested with:
   and glibc shims in a chroot, and the stack removes cleanly back to stock
   `musl` 1.2.6-8 via the conflict/replaces swap.
 - Cinnamon/Base fix: a fresh pacstrap with `vimusl-desktop-base`,
-  `vimusl-init-dinit` and `cinnamon` 6.8.4-1 pulls in
+  `vimusl-init-dinit` and `cinnamon` 6.8.4-2 pulls in `cinnamon-session`,
   `cinnamon-settings-daemon`, `cinnamon-control-center`,
-  `cinnamon-screensaver` and `nemo`; `gschemas.compiled` contains
+  `cinnamon-screensaver`, `nemo` and `dbus-x11`; `gschemas.compiled` contains
   `org.cinnamon.settings-daemon.peripherals.touchscreen`, `cinnamon --version`
-  reports 6.8.4, `/usr/bin/clear` is installed, and dinit `gettys` now uses
-  `getty-serial` (active serial console only) instead of repeatedly spawning
-  `getty@ttyS0` on physical hardware.
+  reports 6.8.4, and `/usr/bin/clear` is installed.  A LightDM password-login
+  test in QEMU now reaches a persistent Cinnamon session
+  (`cinnamon-session-binary`, `cinnamon`, `muffin`, `csd-*` and `nemo-desktop`
+  running as the user) instead of returning to the greeter, and dinit `gettys`
+  uses `getty-serial` (active serial console only) instead of repeatedly
+  spawning `getty@ttyS0` on physical hardware.
 - Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
@@ -562,10 +567,10 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages (1000 assets total);
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 959 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 960 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
   `linux-firmware`, gaming, window managers, extra desktop environments and the
-  NVIDIA stack) and the installer cache bundle (963 assets total).
+  NVIDIA stack) and the installer cache bundle (964 assets total).
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
 matching files in `packages/vimusl-release/files/etc/` define both repositories.

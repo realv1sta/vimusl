@@ -762,10 +762,17 @@ exclude_paths = [
 add_depends = [
     "cinnamon-control-center",
     "cinnamon-screensaver",
+    "cinnamon-session",
     "cinnamon-settings-daemon",
     "nemo",
 ]
-version_override = "6.8.4-r1"
+version_override = "6.8.4-r2"
+
+[overrides.cinnamon-session]
+# cinnamon-session launches/uses dbus-launch, which Alpine splits into
+# dbus-x11; without it Cinnamon exits with "No session bus and could not
+# exec dbus-launch" and returns to the login greeter.
+add_depends = ["dbus-x11"]
 
 
 [overrides.sddm-openrc.file_appends]
