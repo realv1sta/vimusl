@@ -64,12 +64,12 @@ Additional notes:
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
   dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
-  window managers and Cinnamon/MATE/LXQt desktop environments (954 packages
-  total).  Altogether there are 1918 packages.  GitHub limits a release to
-  1,000 assets, so `v1` also carries its database/checksum files (967
-  assets) and `v1-extra` carries its database/files/checksum files and the
-  installer cache bundle (958 assets); both are configured in
-  `config/pacman.conf` and the installed mirrorlists.
+  window managers and Cinnamon/MATE/LXQt desktop environments, plus OpenJDK 25,
+  PCManFM and Papirus icons (961 packages total).  Altogether there are 1925
+  packages.  GitHub limits a release to 1,000 assets, so `v1` also carries its
+  database/checksum files (967 assets) and `v1-extra` carries its
+  database/files/checksum files and the installer cache bundle (965 assets);
+  both are configured in `config/pacman.conf` and the installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
   `neovim`, `vim`, `helix`, `tmux`, `zellij`, `fzf`, `ripgrep`, `fd`, `bat`,
@@ -90,6 +90,9 @@ Additional notes:
   command, for example `sudo pacman -S firefox neovim docker` or
   `sudo pacman -S mangowm waybar vscodium librewolf ani-cli`, and
   `sudo pacman -S niri swaybg cemu`.
+  Additional requested packages in `v1-extra`: `openjdk25` (OpenJDK 25 JDK),
+  `pcmanfm`, `papirus-icon-theme` and `prismlauncher` (also part of
+  `vimusl-gaming`).
 - ELOV's packages are ported to musl and published in `v1-extra`:
   `andy`, `beamy`, `damarts`, `elovclock`, `fakerm`, `fly-facts`, `hi`,
   `lfsinstaller`, `lwkbored`, `mayoo`, `opsec`, `opsec-premium`,
@@ -313,7 +316,7 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 964 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 954 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 961 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1029 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
@@ -382,9 +385,9 @@ without downloading.
 
 ## Verification
 
-The current build (1918 packages) has been tested with:
+The current build (1925 packages) has been tested with:
 
-- A full CLI scan of all 1918 packages: no unresolved dependencies, no real
+- A full CLI scan of all 1925 packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
   interpreters or `NEEDED` libs, no duplicate file ownership, no `.INSTALL`
@@ -448,7 +451,7 @@ split into two pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 964 core packages;
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 954 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 961 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
   `linux-firmware`, gaming, window managers and extra desktop environments) and
   the installer cache bundle.
