@@ -11,6 +11,14 @@ Repository URL:
 https://github.com/realv1sta/vimusl/releases/latest/download
 ```
 
+Package search: https://realv1sta.github.io/vimusl/
+
+The static search site lives in `docs/` and covers every package in both
+`vimusl` and `v1-extra`.  `scripts/split_release.py` runs
+`scripts/generate_site.py` after every build, regenerating
+`docs/packages.json` from both pacman databases so newly added packages show
+up on the next site update.
+
 ## What this repository is (and is not)
 
 `vimusl` is **not** a rebuild of Arch Linux packages from source.  Building all
@@ -296,6 +304,8 @@ databases.  Outputs:
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1064 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
+- `docs/` — static package search site (`index.html`, `style.css`, `app.js`)
+  and generated `packages.json` covering all packages in both repositories
 
 The Alpine index includes `main`, `community` and `testing`; `testing` supplies
 the musl-native `electron` and `vscodium` packages.

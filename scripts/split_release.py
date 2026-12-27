@@ -150,6 +150,9 @@ def main() -> int:
 
     print(f"primary: {len(primary)} packages + 3 metadata = {len(primary) + 3} assets in {full}")
     print(f"extra:   {len(extra)} packages + db/files + cache bundle + SHA256SUMS = {len(list((ROOT / 'repo' / 'release-extra').iterdir()))} assets in {ROOT / 'repo' / 'release-extra'}")
+
+    from generate_site import generate_site
+    generate_site(ROOT)
     return 0
 
 
