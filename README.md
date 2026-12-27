@@ -45,6 +45,7 @@ Arch-like names, meta package closures and configuration:
 | `plasma`, `vimusl-desktop-kde` | KDE Plasma 6 (Alpine Plasma + elogind/SDDM integration), Konsole and Dolphin |
 | `vimusl-desktop-xfce` | Xfce 4 desktop closure with Xorg, Xfce components, LightDM, seatd and Tumbler |
 | `vimusl-gpu`, `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` | GPU/Mesa/Vulkan/VA-API closure and Arch-compatible Vulkan package names |
+| `nvidia580`, `nvidia620` | Optional experimental proprietary NVIDIA driver stacks (580.196.11 and 620.85.02) in `v1-extra`; installing either pulls `musl-nvidia`, GLVND, `gcompat` and modules for the Arch and VSX kernels |
 | `xorg-xinit`, `xorg-xrandr` | Arch-compatible wrappers for Alpine `xinit` and `xrandr` |
 | `power-profiles-daemon-openrc` | OpenRC service script for `power-profiles-daemon` |
 | `vimusl-gaming` | Optional gaming/emulation meta package: Lutris, RetroArch with curated libretro cores, Wine/winetricks, GameScope, MangoHud, vkBasalt, PCSX2, PPSSPP, Dolphin, PrismLauncher, ScummVM, DOSBox Staging and GameMode |
@@ -64,12 +65,13 @@ Additional notes:
   optional desktop packages, daily-driver applications, the Wayland desktop
   stack, glibc compatibility packages, the ported ELOV collection and their
   dependencies, the Wi-Fi/regulatory firmware packages, gaming packages,
-  window managers and Cinnamon/MATE/LXQt desktop environments, plus OpenJDK 25,
-  PCManFM and Papirus icons (937 packages total).  Altogether there are 1934
-  packages.  GitHub limits a release to 1,000 assets, so `v1` also carries its
-  database/checksum files (1000 assets) and `v1-extra` carries its
-  database/files/checksum files and the installer cache bundle (941 assets);
-  both are configured in `config/pacman.conf` and the installed mirrorlists.
+  window managers, Cinnamon/MATE/LXQt desktop environments, the experimental
+  NVIDIA driver stack and its private dependencies (959 packages total).
+  Altogether there are 1956 packages.  GitHub limits a release to 1,000
+  assets, so `v1` also carries its database/checksum files (1000 assets) and
+  `v1-extra` carries its database/files/checksum files and the installer cache
+  bundle (963 assets); both are configured in `config/pacman.conf` and the
+  installed mirrorlists.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
   `build.toml`.  It includes terminal tools (`fish`, `zsh`, `starship`,
   `neovim`, `vim`, `helix`, `tmux`, `zellij`, `fzf`, `ripgrep`, `fd`, `bat`,
@@ -146,6 +148,47 @@ Additional notes:
   can also be installed directly.  The Cinnamon/MATE/LXQt metas depend on
   `vimusl-lightdm`, which enables LightDM, elogind and seatd for OpenRC, dinit
   and runit.
+- If an older installation has a stale pacman sync database and tries to fetch
+  retired package versions (for example `cinnamon-desktop-6.8.1-0` or
+  `libgnomekbd-3.28.1-3`, which return 404), refresh the repository databases
+  with `sudo rm -f /var/lib/pacman/sync/vimusl* && sudo pacman -Sy` (or
+  `sudo pacman -Syu`) before installing.  The current Cinnamon packages are
+  `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.
+- Mesa 26.3.3 is built with GLVND enabled: `mesa-egl` and `mesa-gl` ship the
+  Mesa vendor libraries alongside the `libglvnd` dispatch libraries
+  (`libEGL`, `libGL`, `libGLX`, `libGLES*`, `libGLdispatch`), `mesa-gles` is an
+  empty compatibility meta package, and `libglvnd` is published in `v1-extra`
+  (but included in the installer cache bundle).
+- Experimental proprietary NVIDIA support is an opt-in swap ported from
+  Chimera Linux's musl NVIDIA work and published in `v1-extra`: `nvidia580`
+  (580.196.11) and `nvidia620` (620.85.02), split into `-libs`, `-firmware`,
+  `-kmod` (modules for the Arch 7.3.11 and VSX 7.3.8 kernels), optional
+  `-opencl`, the shared tools `nvidia-settings`, `nvidia-modprobe`,
+  `nvidia-persistenced`, `nvidia-xconfig` and the `nvidia-egl-*` external
+  platform libraries.  Installing either stack pulls `musl-nvidia` (Chimera's
+  NVIDIA-compatible musl with ifunc/static TLS support), `gcompat` 1.1.0-6 and
+  `libglvnd`, replacing stock `musl`; confirm the conflict prompt to remove
+  `musl`:
+
+  ```sh
+  sudo pacman -S nvidia620              # or nvidia580
+  sudo pacman -S nvidia620-opencl       # optional
+  ```
+
+  `musl` 1.2.6-8 declares conflicts/replaces on `musl-nvidia` (and
+  `musl-nvidia` conflicts/replaces `musl`) so the swap can be reversed.  Remove
+  the NVIDIA packages first, then install stock musl and confirm removing
+  `musl-nvidia`:
+
+  ```sh
+  sudo pacman -Rns nvidia620 nvidia620-opencl   # omit opencl if not installed
+  sudo pacman -S musl
+  ```
+
+  Reboot after switching drivers.  The package contents and loader
+  resolution were verified in a test root, but no NVIDIA GPU was available in
+  the build environment, so real-hardware GL/Vulkan/NVENC runtime behavior has
+  not been validated here.
 - Packages are unsigned.  The target config uses `SigLevel = Optional TrustAll`.
 - Xfce uses LightDM + seatd and also installs/enables `elogind` so LightDM,
   Xfce's logind shutdown path and polkit session tracking work.  The KDE path
@@ -159,9 +202,10 @@ Additional notes:
 - `base` does not install a bootloader; bootloader packages (`grub`,
   `grub-efi`, `grub-bios`, `limine`, `efibootmgr`, `os-prober`) are available
   through `vimusl-bootloaders` and the installer's bootloader selection.
-- The musl path supports OpenRC (default), dinit and runit.  systemd is
-  glibc-only; rEFInd and proprietary NVIDIA drivers are not available in
-  Alpine's musl repositories.
+- The musl path supports OpenRC (default), dinit and runit.  systemd and
+  rEFInd are glibc-only.  Proprietary NVIDIA drivers are not part of Alpine's
+  musl repositories; they are available only through the experimental
+  `musl-nvidia` swap described above.
 
 ## Using with pacstrap
 
@@ -321,9 +365,9 @@ databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 937 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 959 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1065 base/desktop/glibc-compat packages)
+  1064 base/desktop/glibc-compat packages)
 - `build/closure.json` — resolved package closure and virtual dependency choices
 - `docs/` — static package search site (`index.html`, `style.css`, `app.js`)
   and generated `packages.json` covering all packages in both repositories
@@ -391,15 +435,37 @@ without downloading.
   trees, generating `modules.dep`, writing `kernel-suffix`, installing
   `/usr/lib/vimusl/init`-compatible system files and replacing glibc host
   tools with musl-built tools from Alpine's `linux-lts-dev`.
+- `[external.*]` entries with `prebuilt = true` pass through pinned
+  `.pkg.tar.zst` files unchanged (verified by SHA-256 and package metadata)
+  instead of rebuilding from an APK.  This covers the 11 GLVND-enabled Mesa
+  packages, the `musl-nvidia`/`gcompat`/`libglvnd`/NVIDIA stack, and the four
+  Python-3.14-compatible optional packages whose edge versions moved to
+  Python 3.15 (`gnumeric`, `obs-studio`, `py3-re2`, `yt-dlp-core`).  Entries
+  with `extra = true` and their dependencies are resolved in the extra stage
+  so optional packages do not leak into the primary closure.  The `musl`
+  Alpine package itself is overridden to version `1.2.6-r8` with
+  `add_conflicts`/`add_replaces` for `musl-nvidia`.
+- `[release_extra].no_cache_bundle` excludes the large NVIDIA packages and
+  their private dependencies from `vimusl-packages.tar`, keeping the installer
+  bundle below GitHub's 2 GiB single-asset limit.
 
 ## Verification
 
-The current build (1934 packages) has been tested with:
+The current build (1956 packages) has been tested with:
 
-- Edge refresh: dependency closure resolves all 1876 Alpine packages, 54
-  custom packages and 4 external packages, and a fresh Xfce + OpenRC install
+- Edge refresh: dependency closure resolves all 1863 Alpine packages, 54
+  custom packages and 39 external packages, and a fresh Xfce + OpenRC install
   was boot-tested in QEMU with a password login through LightDM (all Xfce
-  session processes running and an active seat0 logind session).
+  session processes running and an active seat0 logind session).  The same
+  Xfce + LightDM password login was repeated after the GLVND-enabled Mesa and
+  `musl` 1.2.6-8 rebuild.
+- NVIDIA port: all 31 prebuilt packages pass SHA-256/metadata checks; local
+  pacman transactions install `nvidia620` (+ OpenCL) and `nvidia580` including
+  `musl-nvidia`, `gcompat`, `libglvnd`, GLVND EGL/X11/GBM platforms, kernel
+  modules at `/lib/modules/{7.3.11-arch1-2,7.3.8-vsx}/extra/nvidia/` and the
+  initramfs hook; `nvidia-smi` resolves entirely through Chimera's musl loader
+  and glibc shims in a chroot, and the stack removes cleanly back to stock
+  `musl` 1.2.6-8 via the conflict/replaces swap.
 - Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc
@@ -470,12 +536,12 @@ GitHub allows at most 1,000 assets per release, so the published repository is
 split into two pacman repositories:
 
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
-  `SHA256SUMS` and 997 core packages;
+  `SHA256SUMS` and 997 core packages (1000 assets total);
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 937 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 959 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
-  `linux-firmware`, gaming, window managers and extra desktop environments) and
-  the installer cache bundle.
+  `linux-firmware`, gaming, window managers, extra desktop environments and the
+  NVIDIA stack) and the installer cache bundle (963 assets total).
 
 `config/pacman.conf`, `config/mirrorlist`, `config/mirrorlist-extra` and the
 matching files in `packages/vimusl-release/files/etc/` define both repositories.
@@ -488,13 +554,14 @@ files from `repo/release/` to `v1` and from `repo/release-extra/` to
 neither release exceeds 1,000 assets).  Keep `v1` as the latest release and
 `v1-extra` as a prerelease, and remove stale assets from both.
 
-`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1065
-base/desktop packages (currently about 1.95 GiB, under GitHub's 2 GiB
-per-asset limit).  Extra application packages are intentionally excluded from
-the bundle to keep it below that limit; the Wi-Fi/regulatory firmware packages
-are included because they are dependencies of the installed `linux-firmware`
-meta package.  The installer downloads the bundle
-once, extracts it into `/mnt/var/cache/pacman/pkg`, and then `pacstrap` only
+`v1-extra` also carries `vimusl-packages.tar`, a concatenated tar of the 1064
+base/desktop packages (currently 2,137,866,240 bytes, about 1.99 GiB, under
+GitHub's 2 GiB per-asset limit).  Extra application packages and the NVIDIA
+driver stack are intentionally excluded from the bundle to keep it below that
+limit; the Wi-Fi/regulatory firmware packages are included because they are
+dependencies of the installed `linux-firmware` meta package.  The installer
+downloads the bundle once, extracts it into `/mnt/var/cache/pacman/pkg`, and
+then `pacstrap` only
 fetches the small repository databases — avoiding GitHub's HTTP 429 rate limit
 on large bursts of individual release downloads.  Applications installed later
 through `[vimusl-extra]` are fetched normally from the release.
@@ -514,6 +581,9 @@ through `[vimusl-extra]` are fetched normally from the release.
 - systemd is not available on the musl path.  The default `base` meta package
   still installs the OpenRC stack; selecting dinit or runit adds the matching
   init integration package and switches `/etc/vimusl-init`.
+- Proprietary NVIDIA support is experimental and requires the `musl-nvidia`
+  swap; it has not been tested on physical NVIDIA GPUs in this build
+  environment.  Stock Mesa/GLVND remains the default for all other GPUs.
 - Xfce installs and enables `elogind` alongside LightDM/seatd so logind
   session tracking, Xfce's shutdown/reboot actions and elogind-linked polkit
   work; KDE Plasma 6 Wayland, SDDM and kscreenlocker require the same logind

@@ -133,8 +133,10 @@ def main() -> int:
         # bursts of anonymous release-asset downloads (HTTP 429); extracting
         # this tarball into /var/cache/pacman/pkg avoids per-package downloads.
         bundle = extra_dir / "vimusl-packages.tar"
+        no_bundle = set(cfg.get("release_extra", {}).get("no_cache_bundle", []))
         bundle_names = [n for n in sorted(all_packages)
-                        if n not in extra_roots and n not in extra_custom]
+                        if n not in extra_roots and n not in extra_custom
+                        and n not in no_bundle]
         with tarfile.open(bundle, "w", format=tarfile.GNU_FORMAT) as tf:
             for name in bundle_names:
                 p = repo / all_packages[name].name

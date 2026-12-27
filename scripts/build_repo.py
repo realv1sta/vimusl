@@ -461,8 +461,13 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
         deps[f"custom:{cname}"] = sorted(dict.fromkeys(resolved_deps))
 
     # External packages (Arch / VSX kernels and headers) are also always
-    # included; resolve their dependencies into the same closure.
-    for ename, epkg in external.items():
+    # included; resolve their dependencies into the same closure.  External
+    # packages flagged with extra=true stay in the extra repository stage, so
+    # their Alpine dependencies do not pull optional packages into the primary
+    # release closure or the installer cache bundle.
+    base_external = {k: v for k, v in external.items() if not v.get("extra")}
+    extra_external = {k: v for k, v in external.items() if v.get("extra")}
+    for ename, epkg in base_external.items():
         resolved_deps = []
         for raw in epkg.get("depends", []):
             res = resolver.resolve(raw, f"external:{ename}")
@@ -524,6 +529,24 @@ def compute_closure(index: AlpineIndex, custom: dict[str, CustomPackage], config
                 selected[res.name] = pkg
                 resolver.selected.add(res.name)
                 queue.append(pkg)
+    for ename, epkg in extra_external.items():
+        resolved_deps = []
+        for raw in epkg.get("depends", []):
+            res = resolver.resolve(raw, f"external:{ename}")
+            if res is None:
+                continue
+            if res.kind == "external" and res.name == ename:
+                raise RuntimeError(f"external package {ename} depends on itself")
+            resolved_deps.append(res.name)
+            resolver.resolutions.append({"requester": f"external:{ename}", "raw": raw,
+                                         "resolved": f"{res.kind}:{res.name}"})
+            if res.kind == "alpine":
+                pkg = index.packages[res.name]
+                if res.name not in selected:
+                    selected[res.name] = pkg
+                    resolver.selected.add(res.name)
+                    queue.append(pkg)
+        deps[f"external:{ename}"] = sorted(dict.fromkeys(resolved_deps))
     while queue:
         pkg = queue.popleft()
         d = resolver.overridden_depends(pkg)
@@ -1083,6 +1106,10 @@ def build_alpine_package(pkg: ApkPackage, closure: Closure, config: dict[str, An
             pkginfo_lines.append(f"depend = {d}")
         for prov in provides:
             pkginfo_lines.append(f"provides = {prov}")
+        for c in ov.get("add_conflicts", []):
+            pkginfo_lines.append(f"conflict = {c}")
+        for r in ov.get("add_replaces", []):
+            pkginfo_lines.append(f"replaces = {r}")
         for rep in backup:
             pkginfo_lines.append(f"backup = {rep}")
         pkginfo_lines.append("")  # trailing empty line like makepkg
@@ -1810,8 +1837,14 @@ def build_repo(args: argparse.Namespace) -> int:
             and state.get(ename, {}).get("repo") == "external"
         )
         if not up_to_date:
-            build_external_package(ename, entry, src_path, src_meta, cached_pkg,
-                                   default_mtime, args.zstd_level, cache, args.offline)
+            if entry.get("prebuilt"):
+                if first_field(src_meta, "pkgname", "") != ename:
+                    raise RuntimeError(f"prebuilt source for {ename} contains {src_meta!r}")
+                cached_pkg.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_path, cached_pkg)
+            else:
+                build_external_package(ename, entry, src_path, src_meta, cached_pkg,
+                                       default_mtime, args.zstd_level, cache, args.offline)
         new_state[ename] = {"hash": sh, "file": fname, "zstd": args.zstd_level,
                             "version": version, "repo": "external"}
         shutil.copy2(cached_pkg, out_dir / fname)

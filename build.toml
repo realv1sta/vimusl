@@ -31,7 +31,8 @@ pinned_packages = [
     "py3-pywal", "py3-requests", "py3-secretstorage", "py3-setproctitle",
     "py3-urllib3", "py3-userpath", "py3-websockets", "py3-yaml",
     "python3", "python3-dev", "remmina", "speedtest-cli",
-    "xapp", "yt-dlp-ejs",
+    "xapp", "yt-dlp-ejs", "yt-dlp-core", "gnumeric", "ibus", "obs-studio",
+    "py3-pillow", "py3-pybind11", "py3-pycryptodomex", "py3-re2",
 ]
 
 # Virtual dependencies that must be satisfied by our own packages instead of
@@ -628,6 +629,7 @@ packages = [
     "git-perl",
     "gnome-keyring-openrc",
     "gnome-keyring-pam",
+    "gnumeric",
     "gst-plugin-pipewire",
     "gstreamer-ptp-helper",
     "hexdump",
@@ -636,7 +638,11 @@ packages = [
     "ifupdown-ng-iproute2",
     "ifupdown-ng-wifi",
     "kde-default-icon-theme",
+    "libc++",
     "libcanberra-gstreamer",
+    "libglvnd",
+    "libtirpc",
+    "libtirpc-conf",
     "linux-firmware-ath12k",
     "linux-firmware-ath9k_htc",
     "linux-firmware-libertas",
@@ -648,10 +654,31 @@ packages = [
     "linux-firmware-rsi",
     "linux-firmware-ti-connectivity",
     "linux-firmware-wfx",
+    "llvm-libunwind",
     "losetup",
     "lscpu",
     "musl-locales",
+    "musl-nvidia",
     "musl-obstack",
+    "nvidia-egl-gbm",
+    "nvidia-egl-wayland",
+    "nvidia-egl-x11",
+    "nvidia-modprobe",
+    "nvidia-persistenced",
+    "nvidia-settings",
+    "nvidia-xconfig",
+    "nvidia580",
+    "nvidia580-firmware",
+    "nvidia580-kmod",
+    "nvidia580-libs",
+    "nvidia580-opencl",
+    "nvidia620",
+    "nvidia620-firmware",
+    "nvidia620-kmod",
+    "nvidia620-libs",
+    "nvidia620-opencl",
+    "obs-studio",
+    "opencl-icd-loader",
     "openconnect-openrc",
     "partx",
     "perl-error",
@@ -675,6 +702,36 @@ packages = [
     "xdg-desktop-portal-openrc",
     "xdg-document-portal",
     "xmlsec-nss",
+    "yt-dlp-core",
+]
+
+# Large optional NVIDIA packages and their private dependencies are not
+# included in the installer cache bundle; pacstrap fetches them only if selected.
+no_cache_bundle = [
+    "gnumeric",
+    "libc++",
+    "musl-nvidia",
+    "nvidia-egl-gbm",
+    "nvidia-egl-wayland",
+    "nvidia-egl-x11",
+    "nvidia-modprobe",
+    "nvidia-persistenced",
+    "nvidia-settings",
+    "nvidia-xconfig",
+    "nvidia580",
+    "nvidia580-firmware",
+    "nvidia580-kmod",
+    "nvidia580-libs",
+    "nvidia580-opencl",
+    "nvidia620",
+    "nvidia620-firmware",
+    "nvidia620-kmod",
+    "nvidia620-libs",
+    "nvidia620-opencl",
+    "obs-studio",
+    "opencl-icd-loader",
+    "py3-re2",
+    "yt-dlp-core",
 ]
 
 [overrides.wezterm]
@@ -1304,3 +1361,449 @@ packages = [
     "zig",
     "zsh",
 ]
+
+[overrides.musl]
+# Bump musl so existing systems upgrade to a package that knows about the
+# optional musl-nvidia swap variant, allowing either direction of the swap.
+version_override = "1.2.6-r8"
+add_conflicts = ["musl-nvidia"]
+add_replaces = ["musl-nvidia"]
+
+# ---------------------------------------------------------------------------
+# Experimental NVIDIA-on-musl stack (based on Chimera Linux's NVIDIA work)
+# and the GLVND-based Mesa rebuild.  These packages are prebuilt, pinned by
+# sha256, and self-hosted in the GitHub release assets.
+# ---------------------------------------------------------------------------
+
+[external.musl-nvidia]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/musl-nvidia-1.2.6-8-x86_64.pkg.tar.zst"
+sha256 = "3cabf927e89c8b196ffb5f5159e42051947e800f583bd422db45d2e360acbb9b"
+filename = "musl-nvidia-1.2.6-8-x86_64.pkg.tar.zst"
+version = "1.2.6-8"
+desc = "Musl C library with NVIDIA compatibility patches (ifunc and static TLS preallocation)"
+url = "https://musl.libc.org/"
+license = ["MIT"]
+depends = []
+provides = ["musl=1.2.6-8"]
+conflicts = ["musl"]
+replaces = ["musl"]
+extra = true
+prebuilt = true
+
+[external.gcompat]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/gcompat-1.1.0-6-x86_64.pkg.tar.zst"
+sha256 = "2dbb784c375b0219c8559a393629e941494431b703c34e278f661378518073d4"
+filename = "gcompat-1.1.0-6-x86_64.pkg.tar.zst"
+version = "1.1.0-6"
+desc = "GNU C Library compatibility layer for musl (git snapshot with NVIDIA-required symbols)"
+url = "https://git.adelielinux.org/adelie/gcompat"
+license = ["NCSA"]
+depends = ["libucontext", "musl", "musl-obstack"]
+provides = ["libc6-compat=1.1.0-6"]
+prebuilt = true
+
+[external.libglvnd]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/libglvnd-1.7.0-1-x86_64.pkg.tar.zst"
+sha256 = "1d6911bf25589a81ffc486a01ddd37d371202348a2c002c365fdf60c31377af7"
+filename = "libglvnd-1.7.0-1-x86_64.pkg.tar.zst"
+version = "1.7.0-1"
+desc = "GL vendor-neutral dispatch library"
+url = "https://gitlab.freedesktop.org/glvnd/libglvnd"
+license = ["MIT"]
+depends = ["libx11", "musl"]
+provides = ["glvnd=1.7.0"]
+extra = true
+prebuilt = true
+
+[external.mesa]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "9307411ca0a19b4c93c2dd1ba15f7be77f1cd9a2842604d971e793b7f920aac5"
+filename = "mesa-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa DRI OpenGL library (GLVND build)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["libdrm", "libelf", "libexpat", "libgcc", "libglvnd", "libstdc++", "libx11", "libxcb", "libxshmfence", "llvm23-libs", "mesa-dri-gallium", "mesa-egl", "mesa-gbm", "mesa-gl", "mesa-gles", "mesa-vulkan-swrast", "musl", "spirv-tools", "zlib", "zstd-libs"]
+prebuilt = true
+
+[external.mesa-egl]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-egl-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "4f651c91df93de6739259da751f24486f0463c893728a8840278a9629d93b598"
+filename = "mesa-egl-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa libEGL vendor library (GLVND)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["libdrm", "libexpat", "libgcc", "libglvnd", "libx11", "libxcb", "mesa", "mesa-gbm", "mesa-gles", "musl", "wayland-libs-client"]
+prebuilt = true
+
+[external.mesa-gl]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-gl-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "14b660978ba2466aea9d5d81de95de7e587e453222ec167ccf4a3873bbee510d"
+filename = "mesa-gl-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa libGLX vendor library (GLVND)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["libdrm", "libexpat", "libgcc", "libglvnd", "libx11", "libxcb", "libxext", "libxxf86vm", "mesa", "musl"]
+prebuilt = true
+
+[external.mesa-gles]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-gles-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "9e1848186688b63d95a691ab667bb42f590e5e58ef546aad7be2b5e11958a966"
+filename = "mesa-gles-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa libGLES runtime (GLVND dispatch compatibility meta)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["libglvnd", "mesa"]
+prebuilt = true
+
+[external.mesa-gbm]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-gbm-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "2fcda8f34236d2c761b9ef9b0c6f0db6e62028f41a7583de72d581b68c61a565"
+filename = "mesa-gbm-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa gbm library"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["libdrm", "libexpat", "libgcc", "mesa", "musl"]
+prebuilt = true
+
+[external.mesa-dri-gallium]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-dri-gallium-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "7e5a2e28fdeb70914a5cf66a1dae1c40730db7ead7daf9e9cd26894151c87113"
+filename = "mesa-dri-gallium-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa gallium DRI drivers"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["mesa", "mesa-gbm", "musl"]
+prebuilt = true
+
+[external.mesa-va-gallium]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-va-gallium-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "90f0acda23295ef65ced46a06533fb3cfe0f206f3ad6209fa51962ce849c8f4c"
+filename = "mesa-va-gallium-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa gallium VAAPI drivers"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["libva", "mesa"]
+prebuilt = true
+
+[external.mesa-vulkan-ati]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-vulkan-ati-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "06367648f14385797d5dc56c8d2891810e88f04d0ee619c0acf36abe6c242e2a"
+filename = "mesa-vulkan-ati-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa Vulkan driver (ati)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["eudev-libs", "libdisplay-info", "libdrm", "libelf", "libexpat", "libgcc", "libstdc++", "libx11", "libxcb", "libxshmfence", "llvm23-libs", "mesa", "musl", "spirv-tools", "wayland-libs-client", "zlib", "zstd-libs"]
+prebuilt = true
+
+[external.mesa-vulkan-intel]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-vulkan-intel-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "f117b7e3a5229ed7e52bcc6a220d8862df3e22d74526bfb244ddc6148227b94c"
+filename = "mesa-vulkan-intel-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa Vulkan driver (intel)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["eudev-libs", "libdisplay-info", "libdrm", "libexpat", "libgcc", "libstdc++", "libx11", "libxcb", "libxshmfence", "mesa", "musl", "spirv-tools", "wayland-libs-client", "zlib", "zstd-libs"]
+prebuilt = true
+
+[external.mesa-vulkan-nouveau]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-vulkan-nouveau-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "c40e22f996d005dcdcf25fd340b7da5be96156ff38778f4c05c67f4d3d53fe96"
+filename = "mesa-vulkan-nouveau-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa Vulkan driver (nouveau)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["eudev-libs", "libdisplay-info", "libdrm", "libelf", "libexpat", "libgcc", "libstdc++", "libx11", "libxcb", "libxshmfence", "mesa", "musl", "spirv-tools", "wayland-libs-client", "zlib", "zstd-libs"]
+prebuilt = true
+
+[external.mesa-vulkan-swrast]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1/mesa-vulkan-swrast-26.3.3-2-x86_64.pkg.tar.zst"
+sha256 = "6bd318ed40bd11957d9426416fc5099417076073414cb52906d761873aca088c"
+filename = "mesa-vulkan-swrast-26.3.3-2-x86_64.pkg.tar.zst"
+version = "26.3.3-2"
+desc = "Mesa Vulkan driver (swrast)"
+url = "https://www.mesa3d.org"
+license = ["MIT", "SGI-B-2.0", "BSL-1.0"]
+depends = ["eudev-libs", "libdisplay-info", "libdrm", "libexpat", "libgcc", "libstdc++", "libx11", "libxcb", "libxshmfence", "llvm23-libs", "mesa", "musl", "spirv-tools", "wayland-libs-client", "zlib", "zstd-libs"]
+prebuilt = true
+
+[external.nvidia-egl-wayland]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-egl-wayland-1.1.24-0-x86_64.pkg.tar.zst"
+sha256 = "c73c9ef5004f6e945ec8e7a74282a18c65b831f3277624917663aa33f5b7fa54"
+filename = "nvidia-egl-wayland-1.1.24-0-x86_64.pkg.tar.zst"
+version = "1.1.24-0"
+desc = "NVIDIA EGL Wayland external platform"
+url = "https://github.com/NVIDIA/egl-wayland"
+license = ["MIT"]
+depends = ["libdrm", "musl-nvidia", "wayland-libs-client", "wayland-libs-server"]
+provides = ["nvidia-egl-wayland=1.1.24"]
+extra = true
+prebuilt = true
+
+[external.nvidia-egl-gbm]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-egl-gbm-1.1.4-0-x86_64.pkg.tar.zst"
+sha256 = "237f6229ffd965f68a49967a4c2abe50ac33b2fe1919514ba80fb5c94dd1c9ba"
+filename = "nvidia-egl-gbm-1.1.4-0-x86_64.pkg.tar.zst"
+version = "1.1.4-0"
+desc = "NVIDIA EGL GBM external platform"
+url = "https://github.com/NVIDIA/egl-gbm"
+license = ["MIT"]
+depends = ["libdrm", "mesa-gbm", "musl-nvidia"]
+extra = true
+prebuilt = true
+
+[external.nvidia-egl-x11]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-egl-x11-1.0.6-0-x86_64.pkg.tar.zst"
+sha256 = "535011e9f18cf7076aec726b39a5f16cda83cbdd7a90fc3061180bdbaefe4ce0"
+filename = "nvidia-egl-x11-1.0.6-0-x86_64.pkg.tar.zst"
+version = "1.0.6-0"
+desc = "NVIDIA EGL X11 external platform"
+url = "https://github.com/NVIDIA/egl-x11"
+license = ["MIT"]
+depends = ["libdrm", "libx11", "libxcb", "mesa-gbm", "musl-nvidia"]
+extra = true
+prebuilt = true
+
+[external.nvidia-settings]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-settings-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "6ff0c9d2bc5540d0c9ae37df643b51168affaf7788c16297f567e0e9461f61d1"
+filename = "nvidia-settings-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA settings utility"
+url = "https://github.com/NVIDIA/nvidia-settings"
+license = ["GPL-2.0-or-later"]
+depends = ["cairo", "cairo-gobject", "gdk-pixbuf", "glib", "gtk+3.0", "harfbuzz", "libatk-1.0", "libx11", "libxext", "libxxf86vm", "musl-nvidia", "pango", "wayland-libs-client", "zlib"]
+extra = true
+prebuilt = true
+
+[external.nvidia-modprobe]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-modprobe-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "2c9ba97e37b95a428e32966cfa6e10ef46faf203ec6a41b22f6b9ef1685d2e74"
+filename = "nvidia-modprobe-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA modprobe helper"
+url = "https://github.com/NVIDIA/nvidia-modprobe"
+license = ["GPL-2.0-or-later"]
+depends = ["musl-nvidia"]
+extra = true
+prebuilt = true
+
+[external.nvidia-persistenced]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-persistenced-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "3c6e107d0ea98ca958757a4b6e99415a999af641fbb1e84b95362ead8b2a16f7"
+filename = "nvidia-persistenced-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA driver persistence daemon"
+url = "https://github.com/NVIDIA/nvidia-persistenced"
+license = ["MIT"]
+depends = ["libtirpc", "musl-nvidia"]
+extra = true
+prebuilt = true
+
+[external.nvidia-xconfig]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia-xconfig-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "550c5c4483dd8a8c60dc35abf698e19e769428c2ab62eb924df2e6c20b9b2099"
+filename = "nvidia-xconfig-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA xorg.conf configurator"
+url = "https://github.com/NVIDIA/nvidia-xconfig"
+license = ["GPL-2.0-or-later"]
+depends = ["libpciaccess", "musl-nvidia"]
+extra = true
+prebuilt = true
+
+[external.nvidia580-libs]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia580-libs-580.196.11-0-x86_64.pkg.tar.zst"
+sha256 = "119a27b47fdff4e1ef09de09dd8aee57c2f5382fc86e62d6feaa3671b88edb62"
+filename = "nvidia580-libs-580.196.11-0-x86_64.pkg.tar.zst"
+version = "580.196.11-0"
+desc = "NVIDIA Linux drivers - 580.x (common libraries)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["gcompat", "libglvnd", "libx11", "libxext", "musl-nvidia", "nvidia-egl-gbm", "nvidia-egl-wayland", "nvidia-egl-x11", "libgcc"]
+provides = ["nvidia-libs=580.196.11-0"]
+conflicts = ["nvidia620-libs"]
+extra = true
+prebuilt = true
+
+[external.nvidia580-firmware]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia580-firmware-580.196.11-0-x86_64.pkg.tar.zst"
+sha256 = "30e68a98909635dd1d1cf35ab4498d8760fe71fc75d534ef8f1ed029f2368427"
+filename = "nvidia580-firmware-580.196.11-0-x86_64.pkg.tar.zst"
+version = "580.196.11-0"
+desc = "NVIDIA Linux drivers - 580.x (firmware)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = []
+extra = true
+prebuilt = true
+
+[external.nvidia580]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia580-580.196.11-0-x86_64.pkg.tar.zst"
+sha256 = "d41c6f288314d0b3523aebd1b568ef5b2d8b0c49e823989172cc6783988fe91b"
+filename = "nvidia580-580.196.11-0-x86_64.pkg.tar.zst"
+version = "580.196.11-0"
+desc = "NVIDIA Linux drivers - 580.x"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["nvidia580-libs=580.196.11-0", "nvidia580-firmware=580.196.11-0", "nvidia580-kmod=580.196.11-0", "nvidia-modprobe", "nvidia-persistenced", "nvidia-settings", "nvidia-xconfig", "musl-nvidia"]
+provides = ["nvidia=580.196.11-0"]
+conflicts = ["nvidia620"]
+optdepends = ["nvidia580-opencl: OpenCL support"]
+extra = true
+prebuilt = true
+
+[external.nvidia580-opencl]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia580-opencl-580.196.11-0-x86_64.pkg.tar.zst"
+sha256 = "82647c745390543e454cc41ed02bc4d952e162dbb61c058de0cfe8b588163d3e"
+filename = "nvidia580-opencl-580.196.11-0-x86_64.pkg.tar.zst"
+version = "580.196.11-0"
+desc = "NVIDIA Linux drivers - 580.x (OpenCL)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["nvidia580-libs=580.196.11-0", "opencl-icd-loader", "musl-nvidia"]
+conflicts = ["nvidia620-opencl"]
+extra = true
+prebuilt = true
+
+[external.nvidia580-kmod]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia580-kmod-580.196.11-0-x86_64.pkg.tar.zst"
+sha256 = "64d9af2eb40d3271734e0b1667271daeefe27897babdc795eb33d02b3b8cdfaf"
+filename = "nvidia580-kmod-580.196.11-0-x86_64.pkg.tar.zst"
+version = "580.196.11-0"
+desc = "NVIDIA Linux drivers - 580.x (kernel modules for Arch and VSX kernels)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["kmod"]
+conflicts = ["nvidia620-kmod"]
+extra = true
+prebuilt = true
+
+[external.nvidia620-libs]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia620-libs-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "6b2bedfad5c6bf8720792adc9b447a5233a8f240626467566d7851e124a6331d"
+filename = "nvidia620-libs-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA Linux drivers - 620.x (common libraries)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["gcompat", "libglvnd", "libx11", "libxext", "musl-nvidia", "nvidia-egl-gbm", "nvidia-egl-wayland", "nvidia-egl-x11", "libc++"]
+provides = ["nvidia-libs=620.85.02-0"]
+conflicts = ["nvidia580-libs"]
+extra = true
+prebuilt = true
+
+[external.nvidia620-firmware]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia620-firmware-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "33f99668993fe5fb166c2b9939dd1636b871da93df71d429bc2b3abe97baa1c5"
+filename = "nvidia620-firmware-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA Linux drivers - 620.x (firmware)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = []
+extra = true
+prebuilt = true
+
+[external.nvidia620]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia620-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "1d1479170a31e39a5ea24c824763b2fe3ddb1e0969bd74d4a7ccd170772a37e3"
+filename = "nvidia620-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA Linux drivers - 620.x"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["nvidia620-libs=620.85.02-0", "nvidia620-firmware=620.85.02-0", "nvidia620-kmod=620.85.02-0", "nvidia-modprobe", "nvidia-persistenced", "nvidia-settings", "nvidia-xconfig", "musl-nvidia"]
+provides = ["nvidia=620.85.02-0"]
+conflicts = ["nvidia580"]
+optdepends = ["nvidia620-opencl: OpenCL support"]
+extra = true
+prebuilt = true
+
+[external.nvidia620-opencl]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia620-opencl-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "3aa337c139a7058af8efbecc935e70fc319bc9cb008419e4ecdd67fab4a641f9"
+filename = "nvidia620-opencl-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA Linux drivers - 620.x (OpenCL)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["nvidia620-libs=620.85.02-0", "opencl-icd-loader", "musl-nvidia"]
+conflicts = ["nvidia580-opencl"]
+extra = true
+prebuilt = true
+
+[external.nvidia620-kmod]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/nvidia620-kmod-620.85.02-0-x86_64.pkg.tar.zst"
+sha256 = "f959ca457bfd620ec3e59f54cbb60712ddb877ede8e5a1b518e23a30cffbb7c1"
+filename = "nvidia620-kmod-620.85.02-0-x86_64.pkg.tar.zst"
+version = "620.85.02-0"
+desc = "NVIDIA Linux drivers - 620.x (kernel modules for Arch and VSX kernels)"
+url = "https://www.nvidia.com/en-us/drivers/unix"
+license = ["LicenseRef-NVIDIA"]
+depends = ["kmod"]
+conflicts = ["nvidia580-kmod"]
+extra = true
+prebuilt = true
+
+[external.gnumeric]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/gnumeric-1.12.60-2-x86_64.pkg.tar.zst"
+sha256 = "2247bf8e1468700b52e945545cf9e4f674ee46e70365118a59e80e034ba515d2"
+filename = "gnumeric-1.12.60-2-x86_64.pkg.tar.zst"
+version = "1.12.60-2"
+desc = "GNOME Spreadsheet Program"
+url = "https://www.gnome.org/projects/gnumeric"
+license = ["GPL-2.0-or-later", "GPL-3.0-or-later"]
+depends = ["cairo", "gdk-pixbuf", "glib", "goffice", "gtk+3.0", "libatk-1.0", "libgsf", "libintl", "libxml2", "musl", "pango", "python3", "zlib"]
+prebuilt = true
+extra = true
+
+
+[external.obs-studio]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/obs-studio-33.0.3-0-x86_64.pkg.tar.zst"
+sha256 = "613ffeb4072a52401e3c34d9be074dd842489a9e5d97a102b2fd6b7a7b424230"
+filename = "obs-studio-33.0.3-0-x86_64.pkg.tar.zst"
+version = "33.0.3-0"
+desc = "Free and open source software for live streaming and screen recording"
+url = "https://obsproject.com/"
+license = ["GPL-2.0-or-later"]
+depends = ["alsa-lib", "eudev-libs", "fdk-aac", "ffmpeg-libavcodec", "ffmpeg-libavdevice", "ffmpeg-libavformat", "ffmpeg-libavutil", "ffmpeg-libswresample", "ffmpeg-libswscale", "fontconfig", "freetype", "glib", "jack", "jansson", "libcurl", "libdatachannel", "libdrm", "libgcc", "libpulse", "librist", "libsrt", "libstdc++", "libuuid", "libva", "libvpl", "libx11", "libxcb", "libxkbcommon", "luajit", "mbedtls3", "mesa-egl", "mesa-gl", "musl", "pciutils-libs", "pipewire-libs", "python3", "qt6-qtbase", "qt6-qtbase-x11", "qt6-qtsvg", "rnnoise", "speexdsp", "v4l-utils-libs", "wayland-libs-client", "wayland-libs-egl", "x264-libs", "zlib"]
+prebuilt = true
+extra = true
+
+
+[external.py3-re2]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/py3-re2-2026.12.08-0-x86_64.pkg.tar.zst"
+sha256 = "593e9baded4f5b7313e3e732587b110932257516704b580768c4259511bb566b"
+filename = "py3-re2-2026.12.08-0-x86_64.pkg.tar.zst"
+version = "2026.12.08-0"
+desc = "Python3 wrapper for Google re2"
+url = "https://github.com/google/re2"
+license = ["BSD-3-Clause"]
+depends = ["libgcc", "libstdc++", "musl", "py3-pybind11", "python3", "re2"]
+provides = ["py3.14:re2"]
+prebuilt = true
+extra = true
+
+
+[external.yt-dlp-core]
+source = "https://github.com/realv1sta/vimusl/releases/download/v1-extra/yt-dlp-core-2026.12.12-2-x86_64.pkg.tar.zst"
+sha256 = "c3f90e4a356fca49f88e85445589161850b39378d3a95dcd2e874f226c438a8d"
+filename = "yt-dlp-core-2026.12.12-2-x86_64.pkg.tar.zst"
+version = "2026.12.12-2"
+desc = "Command-line program to download videos from YouTube"
+url = "https://github.com/yt-dlp/yt-dlp"
+license = ["Unlicense"]
+depends = ["python3"]
+provides = ["youtube-dl", "py3.14:yt_dlp"]
+prebuilt = true
+extra = true
