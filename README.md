@@ -153,7 +153,18 @@ Additional notes:
   `libgnomekbd-3.28.1-3`, which return 404), refresh the repository databases
   with `sudo rm -f /var/lib/pacman/sync/vimusl* && sudo pacman -Sy` (or
   `sudo pacman -Syu`) before installing.  The current Cinnamon packages are
-  `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.
+  `cinnamon 6.8.4-1`, `cinnamon-desktop 6.8.4-0` and `libgnomekbd 3.28.1-4`.
+  `cinnamon` 6.8.4-1 depends on `cinnamon-settings-daemon`,
+  `cinnamon-control-center`, `cinnamon-screensaver` and `nemo`, so installing
+  the `cinnamon` package directly now installs its GSettings schemas and
+  components instead of aborting with a missing
+  `org.cinnamon.settings-daemon.peripherals.touchscreen` schema.
+- The installer's Base/TTY option now installs `vimusl-desktop-base` (Xorg,
+  PipeWire, NetworkManager, fonts, `ncurses`/`clear`), `sof-firmware` and the
+  selected GPU driver set (`$GPU_PKGS`, including Mesa and Vulkan/VA-API
+  drivers) without installing a display manager or desktop environment.  This
+  lets Cinnamon/MATE/LXQt be installed later from the TTY without a minimal
+  runtime or driver gap.
 - Mesa 26.3.3 is built with GLVND enabled: `mesa-egl` and `mesa-gl` ship the
   Mesa vendor libraries alongside the `libglvnd` dispatch libraries
   (`libEGL`, `libGL`, `libGLX`, `libGLES*`, `libGLdispatch`), `mesa-gles` is an
@@ -294,9 +305,11 @@ Init selection is stored in `/etc/vimusl-init` and handled by `vimusl-init`:
   helper scripts under `/usr/lib/vimusl/dinit/`; the `boot` service starts the
   core system (pseudo filesystems, udev, hostname, sysctl, localmount, keymap,
   machine-id, cgroups, gettys) and the `desktop` target waits on symlinks in
-  `/etc/dinit.d/desktop.d/`.  `vimusl-desktop-base` links D-Bus,
-  NetworkManager, power-profiles-daemon and ALSA there; both desktops add
-  `elogind` (Xfce also adds `seatd` and `lightdm`, KDE adds `sddm`).
+  `/etc/dinit.d/desktop.d/`.  Serial getty is started via `getty-serial` only
+  when a serial port is the active kernel console, avoiding a repeated
+  `getty@ttyS0` respawn loop on normal hardware.  `vimusl-desktop-base` links
+  D-Bus, NetworkManager, power-profiles-daemon and ALSA there; both desktops
+  add `elogind` (Xfce also adds `seatd` and `lightdm`, KDE adds `sddm`).
 - `vimusl-init-runit` installs the `/etc/runit/{1,2,3}` stage scripts,
   `/etc/runit/ctrlaltdel` and service directories under `/etc/runit/sv/`.
   Services are enabled by symlinking them into `/etc/runit/runsvdir/default/`;
@@ -466,6 +479,14 @@ The current build (1956 packages) has been tested with:
   initramfs hook; `nvidia-smi` resolves entirely through Chimera's musl loader
   and glibc shims in a chroot, and the stack removes cleanly back to stock
   `musl` 1.2.6-8 via the conflict/replaces swap.
+- Cinnamon/Base fix: a fresh pacstrap with `vimusl-desktop-base`,
+  `vimusl-init-dinit` and `cinnamon` 6.8.4-1 pulls in
+  `cinnamon-settings-daemon`, `cinnamon-control-center`,
+  `cinnamon-screensaver` and `nemo`; `gschemas.compiled` contains
+  `org.cinnamon.settings-daemon.peripherals.touchscreen`, `cinnamon --version`
+  reports 6.8.4, `/usr/bin/clear` is installed, and dinit `gettys` now uses
+  `getty-serial` (active serial console only) instead of repeatedly spawning
+  `getty@ttyS0` on physical hardware.
 - Earlier full CLI scan of all packages: no unresolved dependencies, no real
   missing `NEEDED` shared libraries (the lone scanner hit is Neovim's
   path-qualified `lpeg.so` Lua module, present in `lua5.1-lpeg`), no glibc

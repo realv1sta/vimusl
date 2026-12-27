@@ -1,0 +1,16 @@
+#!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+# Only start a serial getty when a serial device is an active kernel console
+# (for example QEMU with console=ttyS0).  On normal hardware starting
+# getty@ttyS0 directly fails and dinit would respawn it, flooding the console.
+for tty in $(cat /sys/class/tty/console/active 2>/dev/null); do
+    case "$tty" in
+        ttyS*|ttyUSB*|ttyAMA*|hvc*)
+            [ -c "/dev/$tty" ] || continue
+            exec /sbin/getty -L 0 "$tty" vt100
+            ;;
+    esac
+done
+exit 0

@@ -753,6 +753,20 @@ exclude_paths = [
     "usr/share/icons/hicolor/256x256/apps/librewolf.png",
 ]
 
+[overrides.cinnamon]
+# Alpine splits Cinnamon's settings daemon, control center, screensaver and
+# file manager into separate packages.  Installing only the "cinnamon" package
+# otherwise leaves the desktop without its GSettings schemas and aborts with
+# "Settings schema ... is not installed".  Bump the release so existing
+# installs pull in these components on upgrade.
+add_depends = [
+    "cinnamon-control-center",
+    "cinnamon-screensaver",
+    "cinnamon-settings-daemon",
+    "nemo",
+]
+version_override = "6.8.4-r1"
+
 
 [overrides.sddm-openrc.file_appends]
 # SDDM must not race elogind during boot; otherwise the greeter can fail to

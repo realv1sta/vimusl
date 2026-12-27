@@ -1,0 +1,4 @@
+type = process
+command = /usr/lib/vimusl/dinit/getty-serial
+depends-on = localmount
+restart = false
