@@ -183,6 +183,12 @@ add_depends = ["bash", "alpine-baselayout-data", "ssl_client"]
 "usr/lib/vimusl/bin/wc" = "/bin/busybox"
 "usr/lib/vimusl/bin/xargs" = "/bin/busybox"
 
+[overrides.cronie]
+# busybox already provides /usr/bin/crontab and /usr/sbin/crond (plus the
+# OpenRC crond service), so keep cronie's package dependency name without
+# conflicting with those busybox applet links.
+exclude_paths = ["usr/bin/crontab", "usr/sbin/crond"]
+
 [overrides.dbus-daemon-launch-helper]
 # Make sure the messagebus account exists before the generated ownership
 # block chowns the setuid launch helper to root:messagebus.
@@ -1039,9 +1045,10 @@ roots = [
 ]
 
 [extra_packages2]
-# LXDE, its missing upstream components, Ptyxis, pfetch and the extra terminal,
-# CLI and desktop applications live in the v1-extra2 overflow release because
-# v1 and v1-extra are at the 1000-asset limit.
+# LXDE, its missing upstream components, Ptyxis, pfetch, the extra terminal,
+# CLI and desktop applications, and the complete fresh-desktop app set live in
+# the v1-extra2 overflow release because v1 and v1-extra are at the 1000-asset
+# limit.
 custom = [
     "dell-thrower",
     "openbsd-netcat",
@@ -1057,6 +1064,15 @@ custom = [
     "lxmenu-data",
     "lxde-icon-theme",
     "vimusl-desktop-lxde",
+    "vimusl-desktop-tools",
+    "vimusl-desktop-apps-common",
+    "vimusl-desktop-kde-apps",
+    "vimusl-desktop-xfce-apps",
+    "vimusl-desktop-gnome-apps",
+    "vimusl-desktop-cinnamon-apps",
+    "vimusl-desktop-mate-apps",
+    "vimusl-desktop-lxqt-apps",
+    "vimusl-desktop-lxde-apps",
 ]
 roots = [
     "lxappearance",
@@ -1099,6 +1115,89 @@ roots = [
     "ly",
     "bspwm",
     "mpvpaper",
+    "atril",
+    "decibels",
+    "dolphin-plugins",
+    "drawing",
+    "engrampa",
+    "eog",
+    "eom",
+    "evince",
+    "featherpad",
+    "file-roller",
+    "galculator",
+    "gigolo",
+    "gnome-backgrounds",
+    "gnome-calculator",
+    "gnome-calendar",
+    "gnome-characters",
+    "gnome-clocks",
+    "gnome-connections",
+    "gnome-contacts",
+    "gnome-disk-utility",
+    "gnome-firmware",
+    "gnome-font-viewer",
+    "gnome-maps",
+    "gnome-music",
+    "gnome-screenshot",
+    "gnome-shell-extensions",
+    "gnome-software",
+    "gnome-system-monitor",
+    "gnome-text-editor",
+    "gnome-tour",
+    "gnome-tweaks",
+    "gnome-user-docs",
+    "gnome-weather",
+    "gvfs",
+    "kcalc",
+    "kcharselect",
+    "kcolorchooser",
+    "kfind",
+    "khelpcenter",
+    "kruler",
+    "kwalletmanager",
+    "kwrite",
+    "loupe",
+    "lximage-qt",
+    "mate-tweak",
+    "oxygen-icons",
+    "papers",
+    "parole",
+    "partitionmanager",
+    "pavucontrol-qt",
+    "qpdfview",
+    "qps",
+    "ristretto",
+    "screengrab",
+    "showtime",
+    "simple-scan",
+    "sweeper",
+    "thunar-archive-plugin",
+    "thunar-media-tags-plugin",
+    "timeshift",
+    "warpinator",
+    "xarchiver",
+    "xed",
+    "xfce4-battery-plugin",
+    "xfce4-clipman-plugin",
+    "xfce4-cpufreq-plugin",
+    "xfce4-cpugraph-plugin",
+    "xfce4-diskperf-plugin",
+    "xfce4-fsguard-plugin",
+    "xfce4-genmon-plugin",
+    "xfce4-netload-plugin",
+    "xfce4-notes-plugin",
+    "xfce4-notifyd",
+    "xfce4-panel-profiles",
+    "xfce4-screenshooter",
+    "xfce4-sensors-plugin",
+    "xfce4-smartbookmark-plugin",
+    "xfce4-systemload-plugin",
+    "xfce4-taskmanager",
+    "xfce4-timer-plugin",
+    "xfce4-verve-plugin",
+    "xfce4-wavelan-plugin",
+    "xfce4-weather-plugin",
 ]
 
 [multilib]

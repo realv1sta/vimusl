@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-xfce",
-  "version": "1-5",
+  "version": "1-6",
   "desc": "Xfce 4 desktop package set for vimusl (Xorg + Xfce components used by the Visnux installer)",
   "url": "https://github.com/realv1sta/visnux",
   "license": [
@@ -44,7 +44,8 @@
     "vimusl-gpu",
     "dbus-x11",
     "xdg-desktop-portal-gtk",
-    "gnome-keyring"
+    "gnome-keyring",
+    "vimusl-desktop-xfce-apps"
   ],
   "symlinks": {
     "etc/dinit.d/desktop.d/seatd": "../seatd",

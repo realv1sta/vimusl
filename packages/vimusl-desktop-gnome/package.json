@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-gnome",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "GNOME desktop environment meta package for vimusl (GDM Wayland + elogind)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
@@ -26,6 +26,7 @@
     "gdm",
     "gdm-openrc",
     "elogind",
-    "elogind-openrc"
+    "elogind-openrc",
+    "vimusl-desktop-gnome-apps"
   ]
 }

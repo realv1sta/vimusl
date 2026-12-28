@@ -1,0 +1,32 @@
+{
+  "name": "vimusl-desktop-cinnamon-apps",
+  "version": "1-1",
+  "desc": "Default Cinnamon application set for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-apps-common",
+    "xed",
+    "timeshift",
+    "warpinator",
+    "drawing",
+    "gnome-calculator",
+    "gnome-system-monitor",
+    "gnome-disk-utility",
+    "gnome-screenshot",
+    "gnome-text-editor",
+    "file-roller",
+    "eog",
+    "loupe",
+    "papers",
+    "evince",
+    "showtime",
+    "decibels",
+    "gnome-music",
+    "simple-scan",
+    "engrampa"
+  ]
+}

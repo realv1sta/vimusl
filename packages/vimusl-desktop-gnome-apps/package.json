@@ -1,0 +1,43 @@
+{
+  "name": "vimusl-desktop-gnome-apps",
+  "version": "1-1",
+  "desc": "Default GNOME application set for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-apps-common",
+    "gnome-text-editor",
+    "gnome-calculator",
+    "gnome-disk-utility",
+    "gnome-system-monitor",
+    "papers",
+    "evince",
+    "eog",
+    "loupe",
+    "file-roller",
+    "gnome-screenshot",
+    "gnome-clocks",
+    "gnome-calendar",
+    "gnome-weather",
+    "gnome-maps",
+    "gnome-contacts",
+    "gnome-characters",
+    "gnome-font-viewer",
+    "gnome-connections",
+    "simple-scan",
+    "gnome-tweaks",
+    "gnome-software",
+    "showtime",
+    "decibels",
+    "gnome-music",
+    "gnome-user-docs",
+    "gnome-tour",
+    "gnome-backgrounds",
+    "gnome-shell-extensions",
+    "gvfs",
+    "gnome-firmware"
+  ]
+}

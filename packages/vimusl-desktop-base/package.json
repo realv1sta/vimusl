@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-base",
-  "version": "1-4",
+  "version": "1-5",
   "desc": "Common musl desktop runtime for the Visnux installer (udev, D-Bus, NetworkManager, PipeWire, Xorg base)",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
@@ -46,6 +46,7 @@
     "musl-locales",
     "font-noto",
     "font-noto-emoji",
-    "font-hack"
+    "font-hack",
+    "vimusl-desktop-tools"
   ]
 }

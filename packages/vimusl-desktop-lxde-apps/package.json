@@ -1,0 +1,17 @@
+{
+  "name": "vimusl-desktop-lxde-apps",
+  "version": "1-1",
+  "desc": "Default LXDE application set for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-apps-common",
+    "mousepad",
+    "xarchiver",
+    "galculator",
+    "evince"
+  ]
+}

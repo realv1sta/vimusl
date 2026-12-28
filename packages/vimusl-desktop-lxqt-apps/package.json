@@ -1,0 +1,20 @@
+{
+  "name": "vimusl-desktop-lxqt-apps",
+  "version": "1-1",
+  "desc": "Default LXQt application set for vimusl",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "vimusl-desktop-apps-common",
+    "lximage-qt",
+    "qpdfview",
+    "featherpad",
+    "qps",
+    "pavucontrol-qt",
+    "screengrab",
+    "oxygen-icons"
+  ]
+}
