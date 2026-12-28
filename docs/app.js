@@ -8,6 +8,7 @@
   const toastEl = document.getElementById('toast');
 
   let packages = [];
+  let packageNames = new Set();
   let counts = { total: 0, core: 0, extra: 0, extra2: 0, multilib: 0 };
   let generated = '';
   let toastTimer = null;
@@ -43,28 +44,80 @@
     document.body.removeChild(area);
   }
 
+  function parseQuery(raw) {
+    // Split multiple package queries on whitespace/commas/semicolons.  Quoted
+    // phrases stay together so multi-word description searches still work.
+    const terms = [];
+    let current = '';
+    let quote = null;
+    let explicit = false;
+    for (const ch of raw.trim().toLowerCase()) {
+      if (quote) {
+        if (ch === quote) quote = null;
+        else current += ch;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (/[\s,;]/.test(ch)) {
+        if (ch === ',' || ch === ';') explicit = true;
+        if (current) { terms.push(current); current = ''; }
+      } else {
+        current += ch;
+      }
+    }
+    if (current) terms.push(current);
+    return { terms: [...new Set(terms)], explicit };
+  }
+
+  function packageScore(name, desc, term) {
+    if (name === term) return 0;
+    if (name.startsWith(term)) return 1;
+    if (name.includes(term)) return 2;
+    // Quoted multi-word terms (which still contain a space here) may search
+    // descriptions; single-token package lookups stay name-based to avoid
+    // pulling in unrelated packages whose descriptions mention the name.
+    if (term.includes(' ') && `${name} ${desc}`.includes(term)) return 3;
+    return -1;
+  }
+
   function search() {
-    const raw = qEl.value.trim().toLowerCase();
-    const terms = raw.split(/\s+/).filter(Boolean);
+    const parsed = parseQuery(qEl.value);
+    const terms = parsed.terms;
     const repoFilter = repoEl.value;
+    // Multiple space/comma-separated package names act as an OR lookup (show
+    // all requested packages).  If the tokens aren't package-name-like, keep
+    // the original multi-word AND search so description searches still work.
+    const multiLookup = terms.length > 1 && (parsed.explicit ||
+      terms.every((t) => packages.some((p) => p._name.startsWith(t))));
 
     const scored = [];
     for (const pkg of packages) {
       if (repoFilter !== 'all' && pkg.repo !== repoFilter) continue;
-      const name = pkg.name.toLowerCase();
-      const desc = (pkg.desc || '').toLowerCase();
-      const hay = `${name} ${desc}`;
-      if (!terms.every((t) => hay.includes(t))) continue;
-
-      let score = 3;
-      if (terms.length === 1) {
-        if (name === terms[0]) score = 0;
-        else if (name.startsWith(terms[0])) score = 1;
-        else if (name.includes(terms[0])) score = 2;
-      } else if (terms.every((t) => name.includes(t))) {
-        score = 1;
-      } else if (name.includes(terms[0])) {
-        score = 2;
+      const name = pkg._name;
+      const desc = pkg._desc;
+      const hay = pkg._hay;
+      let score = -1;
+      if (multiLookup) {
+        for (const term of terms) {
+          // If the term is an exact package name, return just that package;
+          // otherwise fall back to prefix/substring matching.
+          const s = packageNames.has(term)
+            ? (name === term ? 0 : -1)
+            : packageScore(name, desc, term);
+          if (s >= 0 && (score < 0 || s < score)) score = s;
+        }
+        if (score < 0) continue;
+      } else {
+        if (!terms.every((t) => hay.includes(t))) continue;
+        score = 3;
+        if (terms.length === 1) {
+          if (name === terms[0]) score = 0;
+          else if (name.startsWith(terms[0])) score = 1;
+          else if (name.includes(terms[0])) score = 2;
+        } else if (terms.every((t) => name.includes(t))) {
+          score = 1;
+        } else if (name.includes(terms[0])) {
+          score = 2;
+        }
       }
       scored.push([score, pkg]);
     }
@@ -106,7 +159,8 @@
     listEl.replaceChildren(frag);
     emptyEl.hidden = scored.length !== 0;
     if (terms.length || repoFilter !== 'all') {
-      statusEl.textContent = `${scored.length.toLocaleString()} matching package${scored.length === 1 ? '' : 's'}`;
+      const suffix = (multiLookup && terms.length > 1) ? ` for ${terms.length} searches` : '';
+      statusEl.textContent = `${scored.length.toLocaleString()} matching package${scored.length === 1 ? '' : 's'}${suffix}`;
     } else {
       statusEl.textContent = `${counts.total.toLocaleString()} packages · ${counts.core.toLocaleString()} core · ${counts.extra.toLocaleString()} extra · ${(counts.extra2 || 0).toLocaleString()} extra2 · ${(counts.multilib || 0).toLocaleString()} multilib`;
     }
@@ -140,7 +194,12 @@
       return r.json();
     })
     .then((data) => {
-      packages = data.packages || [];
+      packages = (data.packages || []).map((p) => {
+        const name = (p.name || '').toLowerCase();
+        const desc = (p.desc || '').toLowerCase();
+        return { ...p, _name: name, _desc: desc, _hay: `${name} ${desc}` };
+      });
+      packageNames = new Set(packages.map((p) => p._name));
       counts = data.counts || { total: packages.length, core: 0, extra: 0, extra2: 0, multilib: 0 };
       generated = data.generated || '';
       subEl.textContent = `${counts.total.toLocaleString()} packages in the vimusl musl repository` +

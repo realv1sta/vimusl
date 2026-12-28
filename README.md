@@ -13,6 +13,10 @@ https://github.com/realv1sta/vimusl/releases/latest/download
 
 Package search: https://realv1sta.github.io/vimusl/
 
+The search bar accepts multiple package names separated by spaces or commas
+(for example `firefox chromium neovim`) and shows every requested match.
+Quoted phrases (for example `"web browser"`) search descriptions as a phrase.
+
 The static search site lives in `docs/` and covers every package in all four
 repositories (`vimusl`, `v1-extra`, `v1-extra2` and `v1-multilib`).
 `scripts/split_release.py` runs `scripts/generate_site.py` after every build,
