@@ -61,7 +61,7 @@ Arch-like names, meta package closures and configuration:
 | `qemu-desktop`, `virt-viewer`, `dnsmasq`, `openbsd-netcat` | Virtualization and networking additions in `v1-extra2`: QEMU x86_64 desktop meta (system emulator, GUI/audio/display/block modules and `qemu-bridge-helper`), SPICE/VNC viewer, DNS/DHCP server with OpenRC service, and the Arch-compatible OpenBSD netcat package name (via `netcat-openbsd`) |
 | `vimusl-multilib`, `lib32-*` | 32-bit compatibility layer in `v1-multilib`: Alpine x86 libraries relocated to `/usr/lib32` with `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2` (gcompat), plus X11/Wayland/Mesa/ALSA/PulseAudio/SDL2 runtime |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux and VisnuxSmall ASCII logos (green tree, yellow trunk), presets, completions, man page and license |
-| `pfetch` | Native musl Rust build of pfetch-rs 3.1.1 with the Visnux ASCII logo selected by default on Linux, bundled SQLite and MIT license, in `v1-extra2` |
+| `pfetch` | Native musl Rust build of pfetch-rs 3.1.1 with Visnux and Haliade ASCII logos (Visnux is selected automatically on Visnux via os-release), bundled SQLite and MIT license, in `v1-extra2` |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
 Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
@@ -155,8 +155,9 @@ Additional notes:
   `sudo pacman -S qemu-desktop virt-viewer dnsmasq openbsd-netcat`.
 - `pfetch` 3.1.1 is published in `v1-extra2` (install with
   `sudo pacman -S pfetch`).  It is a native musl Rust build of pfetch-rs with
-  the Visnux ASCII logo selected by default on Linux, bundled SQLite, MIT
-  license and runtime dependencies only on `libgcc` and `musl`.
+  Visnux and Haliade ASCII logos (Visnux is selected automatically on Visnux
+  via `/etc/os-release`), bundled SQLite, MIT license and runtime
+  dependencies only on `libgcc` and `musl`.
 - 32-bit multilib support is published in `v1-multilib` as `[vimusl-multilib]`.
   `sudo pacman -S vimusl-multilib` installs `lib32-musl`, `lib32-gcompat`,
   `lib32-libstdc++`, X11/Wayland/Mesa/ALSA/PulseAudio/SDL2/Vulkan-loader and
@@ -618,9 +619,9 @@ The current build (2153 packages) has been tested with:
   `virt-viewer --version` reports 11.0, `dnsmasq --version` reports 2.93 and
   `dnsmasq --test` passes; `qemu-bridge-helper` is installed setuid, and
   `openbsd-netcat` resolves `netcat-openbsd` providing `/usr/bin/nc`.
-- `pfetch` 3.1.1-1 payload was smoke-tested inside the Alpine musl runtime:
-  `pfetch --version` reports `pfetch-rs 3.1.1`, the default Linux logo renders
-  the Visnux art, and `readelf` shows only `libgcc_s.so.1` and
+- `pfetch` 3.1.1-2 payload was smoke-tested inside the Alpine musl runtime:
+  `pfetch --version` reports `pfetch-rs 3.1.1`, the Visnux and Haliade logos
+  render correctly, and `readelf` shows only `libgcc_s.so.1` and
   `libc.musl-x86_64.so.1` as shared dependencies.
 - Multilib: a fresh target installing `vimusl-multilib` contains
   `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
