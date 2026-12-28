@@ -1,7 +1,7 @@
 {
   "name": "pfetch",
-  "version": "3.1.1-2",
-  "desc": "A rewrite of the pfetch system information tool in Rust (Visnux/Haliade logos, bundled SQLite, built for musl)",
+  "version": "3.1.1-3",
+  "desc": "A rewrite of the pfetch system information tool in Rust (Visnux and HaliadeSys logos, ZETA package counting, bundled SQLite, built for musl)",
   "url": "https://github.com/beamyyl/pfetch-rs",
   "license": [
     "MIT"
