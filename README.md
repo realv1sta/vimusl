@@ -61,6 +61,7 @@ Arch-like names, meta package closures and configuration:
 | `qemu-desktop`, `virt-viewer`, `dnsmasq`, `openbsd-netcat` | Virtualization and networking additions in `v1-extra2`: QEMU x86_64 desktop meta (system emulator, GUI/audio/display/block modules and `qemu-bridge-helper`), SPICE/VNC viewer, DNS/DHCP server with OpenRC service, and the Arch-compatible OpenBSD netcat package name (via `netcat-openbsd`) |
 | `vimusl-multilib`, `lib32-*` | 32-bit compatibility layer in `v1-multilib`: Alpine x86 libraries relocated to `/usr/lib32` with `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2` (gcompat), plus X11/Wayland/Mesa/ALSA/PulseAudio/SDL2 runtime |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux and VisnuxSmall ASCII logos (green tree, yellow trunk), presets, completions, man page and license |
+| `pfetch` | Native musl Rust build of pfetch-rs 3.1.1 with the Visnux ASCII logo selected by default on Linux, bundled SQLite and MIT license, in `v1-extra2` |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
 Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
@@ -86,13 +87,13 @@ Additional notes:
   - `v1-extra2` is the overflow optional release for new packages that no
     longer fit in `v1-extra`: complete LXDE (including its missing upstream
     components), Ptyxis, `vte3-gtk4`, `dell-thrower`, `qemu-desktop`,
-    `virt-viewer`, `dnsmasq`/`dnsmasq-openrc` and `openbsd-netcat`
-    (58 packages + database/files + `SHA256SUMS` = 61 assets).
+    `virt-viewer`, `dnsmasq`/`dnsmasq-openrc`, `openbsd-netcat` and `pfetch`
+    (59 packages + database/files + `SHA256SUMS` = 62 assets).
   - `v1-multilib` contains the 32-bit compatibility layer: `vimusl-multilib`
     plus 100 `lib32-*` packages (101 packages + database/files + `SHA256SUMS`
     = 104 assets).
 
-  Altogether there are 2152 packages.  All four repositories are configured
+  Altogether there are 2153 packages.  All four repositories are configured
   in `config/pacman.conf`, in the installed `/etc/pacman.conf`/mirrorlists
   shipped by `vimusl-release`, and by the Visnux installer.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
@@ -152,6 +153,10 @@ Additional notes:
   and `openbsd-netcat` is an Arch-compatible meta package that pulls the
   existing `netcat-openbsd` package (`/usr/bin/nc`).  Install with
   `sudo pacman -S qemu-desktop virt-viewer dnsmasq openbsd-netcat`.
+- `pfetch` 3.1.1 is published in `v1-extra2` (install with
+  `sudo pacman -S pfetch`).  It is a native musl Rust build of pfetch-rs with
+  the Visnux ASCII logo selected by default on Linux, bundled SQLite, MIT
+  license and runtime dependencies only on `libgcc` and `musl`.
 - 32-bit multilib support is published in `v1-multilib` as `[vimusl-multilib]`.
   `sudo pacman -S vimusl-multilib` installs `lib32-musl`, `lib32-gcompat`,
   `lib32-libstdc++`, X11/Wayland/Mesa/ALSA/PulseAudio/SDL2/Vulkan-loader and
@@ -467,8 +472,8 @@ generates all pacman databases.  Outputs:
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1064 base/desktop/glibc-compat packages; 1000 assets)
 - `repo/release-extra2/` — `v1-extra2` staging with LXDE, Ptyxis,
-  `vte3-gtk4`, `dell-thrower`, `qemu-desktop`, `virt-viewer`, `dnsmasq` and
-  `openbsd-netcat` (58 packages + database/files/SHA = 61 assets)
+  `vte3-gtk4`, `dell-thrower`, `pfetch`, `qemu-desktop`, `virt-viewer`,
+  `dnsmasq` and `openbsd-netcat` (59 packages + database/files/SHA = 62 assets)
 - `repo/release-multilib/` — `v1-multilib` staging with 100 `lib32-*` packages
   plus `vimusl-multilib` (101 packages + database/files/SHA = 104 assets)
 - `build/closure.json`, `build/multilib.json` — resolved package closures and
@@ -555,13 +560,14 @@ without downloading.
 
 ## Verification
 
-The current build (2152 packages) has been tested with:
+The current build (2153 packages) has been tested with:
 
 - Edge refresh: the primary/extra dependency closure resolves 1906 Alpine
-  packages, 66 custom packages and 39 external packages; `v1-extra2` carries
-  17 LXDE/Ptyxis packages plus `dell-thrower` and 40 virtualization/network
-  packages (38 Alpine + 2 custom); `v1-multilib` carries 101 packages (100
-  `lib32-*` packages and the `vimusl-multilib` meta).  A fresh Xfce +
+  packages, 67 custom packages and 39 external packages; `v1-extra2` carries
+  17 LXDE/Ptyxis packages plus `dell-thrower`, `pfetch` and 40
+  virtualization/network packages (38 Alpine + 2 custom); `v1-multilib`
+  carries 101 packages (100 `lib32-*` packages and the `vimusl-multilib`
+  meta).  A fresh Xfce +
   OpenRC install
   was boot-tested in QEMU with a password login through LightDM (all Xfce
   session processes running and an active seat0 logind session).  The same
@@ -612,6 +618,10 @@ The current build (2152 packages) has been tested with:
   `virt-viewer --version` reports 11.0, `dnsmasq --version` reports 2.93 and
   `dnsmasq --test` passes; `qemu-bridge-helper` is installed setuid, and
   `openbsd-netcat` resolves `netcat-openbsd` providing `/usr/bin/nc`.
+- `pfetch` 3.1.1-1 payload was smoke-tested inside the Alpine musl runtime:
+  `pfetch --version` reports `pfetch-rs 3.1.1`, the default Linux logo renders
+  the Visnux art, and `readelf` shows only `libgcc_s.so.1` and
+  `libc.musl-x86_64.so.1` as shared dependencies.
 - Multilib: a fresh target installing `vimusl-multilib` contains
   `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
   `/etc/ld-musl-i386.path`.  A 32-bit musl `busybox` runs, a 32-bit musl
@@ -697,8 +707,8 @@ split into four pacman repositories:
   including GNOME, and the NVIDIA stack) and the installer cache bundle
   (1000 assets total);
 - `[vimusl-extra2]` in the `v1-extra2` prerelease: `vimusl-extra2.db`,
-  `vimusl-extra2.files`, `SHA256SUMS` and 58 LXDE/Ptyxis/Dell
-  Thrower/virtualization/network packages (61 assets total);
+  `vimusl-extra2.files`, `SHA256SUMS` and 59 LXDE/Ptyxis/Dell
+  Thrower/pfetch/virtualization/network packages (62 assets total);
 - `[vimusl-multilib]` in the `v1-multilib` prerelease: `vimusl-multilib.db`,
   `vimusl-multilib.files`, `SHA256SUMS` and 101 multilib packages (104 assets
   total).

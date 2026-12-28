@@ -1039,11 +1039,13 @@ roots = [
 ]
 
 [extra_packages2]
-# LXDE, its missing upstream components, and Ptyxis live in the v1-extra2
-# overflow release because v1 and v1-extra are at the 1000-asset limit.
+# LXDE, its missing upstream components, Ptyxis and pfetch live in the
+# v1-extra2 overflow release because v1 and v1-extra are at the 1000-asset
+# limit.
 custom = [
     "dell-thrower",
     "openbsd-netcat",
+    "pfetch",
     "qemu-desktop",
     "lxpanel",
     "lxrandr",
