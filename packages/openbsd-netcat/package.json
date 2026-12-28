@@ -1,0 +1,16 @@
+{
+  "name": "openbsd-netcat",
+  "version": "1.234.1-1",
+  "desc": "Arch-compatible OpenBSD netcat package name (installs Alpine netcat-openbsd /usr/bin/nc)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "netcat-openbsd"
+  ],
+  "provides": [
+    "netcat"
+  ]
+}

@@ -1043,6 +1043,8 @@ roots = [
 # overflow release because v1 and v1-extra are at the 1000-asset limit.
 custom = [
     "dell-thrower",
+    "openbsd-netcat",
+    "qemu-desktop",
     "lxpanel",
     "lxrandr",
     "lxinput",
@@ -1061,6 +1063,9 @@ roots = [
     "lxdm",
     "lxdm-openrc",
     "ptyxis",
+    "virt-viewer",
+    "dnsmasq",
+    "dnsmasq-openrc",
 ]
 
 [multilib]

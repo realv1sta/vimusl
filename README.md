@@ -54,6 +54,7 @@ Arch-like names, meta package closures and configuration:
 | `vimusl-desktop-lxde`, `lxpanel`, `lxde-common`, ... | Complete LXDE set in `v1-extra2`: GTK3 builds of `lxpanel`, `lxde-common`, `lxde-icon-theme`, `lxmenu-data`, `lxrandr`, `lxinput`, `lxtask`, `gpicview`, `lxhotkey` plus `lxappearance`, `lxsession`, `lxterminal`, `lxdm` and the LXDE meta package |
 | `ptyxis`, `vte3-gtk4` | Container-oriented GTK4 terminal (Ptyxis 50.1) in `v1-extra2` |
 | `dell-thrower` | Native musl Qt6 rebuild of the Dell Thrower clicker game, with original WAV sounds, icon and desktop entry, in `v1-extra2` |
+| `qemu-desktop`, `virt-viewer`, `dnsmasq`, `openbsd-netcat` | Virtualization and networking additions in `v1-extra2`: QEMU x86_64 desktop meta (system emulator, GUI/audio/display/block modules and `qemu-bridge-helper`), SPICE/VNC viewer, DNS/DHCP server with OpenRC service, and the Arch-compatible OpenBSD netcat package name (via `netcat-openbsd`) |
 | `vimusl-multilib`, `lib32-*` | 32-bit compatibility layer in `v1-multilib`: Alpine x86 libraries relocated to `/usr/lib32` with `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2` (gcompat), plus X11/Wayland/Mesa/ALSA/PulseAudio/SDL2 runtime |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, yellow trunk), presets, completions, man page and license |
 
@@ -80,13 +81,14 @@ Additional notes:
     `SHA256SUMS` = 1000 assets).
   - `v1-extra2` is the overflow optional release for new packages that no
     longer fit in `v1-extra`: complete LXDE (including its missing upstream
-    components), Ptyxis, `vte3-gtk4` and `dell-thrower` (18 packages +
-    database/files + `SHA256SUMS` = 21 assets).
+    components), Ptyxis, `vte3-gtk4`, `dell-thrower`, `qemu-desktop`,
+    `virt-viewer`, `dnsmasq`/`dnsmasq-openrc` and `openbsd-netcat`
+    (58 packages + database/files + `SHA256SUMS` = 61 assets).
   - `v1-multilib` contains the 32-bit compatibility layer: `vimusl-multilib`
     plus 100 `lib32-*` packages (101 packages + database/files + `SHA256SUMS`
     = 104 assets).
 
-  Altogether there are 2112 packages.  All four repositories are configured
+  Altogether there are 2152 packages.  All four repositories are configured
   in `config/pacman.conf`, in the installed `/etc/pacman.conf`/mirrorlists
   shipped by `vimusl-release`, and by the Visnux installer.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
@@ -136,6 +138,16 @@ Additional notes:
   Widgets/Multimedia source in `packages/dell-thrower/src/main.cpp` was
   reconstructed from the binary and rebuilt for musl; it installs the
   `/usr/bin/dell-thrower` binary, desktop file, icon and both WAV sounds.
+- Virtualization and network tools are published in `v1-extra2`:
+  `qemu-desktop` 1-1 depends on `qemu-system-x86_64`, `qemu-img`, `qemu-tools`,
+  `qemu-bridge-helper`, GTK/OpenGL/SDL/EGL/curses/SPICE/D-Bus UI modules,
+  PulseAudio/PipeWire/ALSA/SDL/SPICE/D-Bus audio modules, virtio/QXL display
+  and USB redirection modules, plus curl/NFS/SSH block drivers; `virt-viewer`
+  11.0 provides the SPICE/VNC graphical viewer; `dnsmasq` 2.93 (with
+  `dnsmasq-common` and `dnsmasq-openrc`) provides the DNS/DHCP/TFTP server;
+  and `openbsd-netcat` is an Arch-compatible meta package that pulls the
+  existing `netcat-openbsd` package (`/usr/bin/nc`).  Install with
+  `sudo pacman -S qemu-desktop virt-viewer dnsmasq openbsd-netcat`.
 - 32-bit multilib support is published in `v1-multilib` as `[vimusl-multilib]`.
   `sudo pacman -S vimusl-multilib` installs `lib32-musl`, `lib32-gcompat`,
   `lib32-libstdc++`, X11/Wayland/Mesa/ALSA/PulseAudio/SDL2/Vulkan-loader and
@@ -451,7 +463,8 @@ generates all pacman databases.  Outputs:
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
   1064 base/desktop/glibc-compat packages; 1000 assets)
 - `repo/release-extra2/` — `v1-extra2` staging with LXDE, Ptyxis,
-  `vte3-gtk4` and `dell-thrower` (18 packages + database/files/SHA = 21 assets)
+  `vte3-gtk4`, `dell-thrower`, `qemu-desktop`, `virt-viewer`, `dnsmasq` and
+  `openbsd-netcat` (58 packages + database/files/SHA = 61 assets)
 - `repo/release-multilib/` — `v1-multilib` staging with 100 `lib32-*` packages
   plus `vimusl-multilib` (101 packages + database/files/SHA = 104 assets)
 - `build/closure.json`, `build/multilib.json` — resolved package closures and
@@ -538,11 +551,13 @@ without downloading.
 
 ## Verification
 
-The current build (2112 packages) has been tested with:
+The current build (2152 packages) has been tested with:
 
-- Edge refresh: main dependency closure resolves 1906 Alpine packages, 66
-  custom packages and 39 external packages, plus 101 multilib packages (100
-  `lib32-*` packages and the `vimusl-multilib` meta), and a fresh Xfce +
+- Edge refresh: the primary/extra dependency closure resolves 1906 Alpine
+  packages, 66 custom packages and 39 external packages; `v1-extra2` carries
+  17 LXDE/Ptyxis packages plus `dell-thrower` and 40 virtualization/network
+  packages (38 Alpine + 2 custom); `v1-multilib` carries 101 packages (100
+  `lib32-*` packages and the `vimusl-multilib` meta).  A fresh Xfce +
   OpenRC install
   was boot-tested in QEMU with a password login through LightDM (all Xfce
   session processes running and an active seat0 logind session).  The same
@@ -586,6 +601,13 @@ The current build (2112 packages) has been tested with:
   starts the app with `QT_QPA_PLATFORM=offscreen` (Qt FFmpeg multimedia backend
   loaded, event loop running until timeout) and its binary links only for
   `libQt6Widgets`/`libQt6Gui`/`libQt6Core` on musl, with no glibc dependency.
+- Virtualization/network additions: extracted package payloads were
+  smoke-tested with the Alpine musl runtime: `qemu-system-x86_64 11.1.4`
+  starts a `q35` VM with `virtio-vga` and lists `qxl`, `virtio-gpu-pci` and
+  `usb-redir` modules, `qemu-img 11.1.4` reports its version,
+  `virt-viewer --version` reports 11.0, `dnsmasq --version` reports 2.93 and
+  `dnsmasq --test` passes; `qemu-bridge-helper` is installed setuid, and
+  `openbsd-netcat` resolves `netcat-openbsd` providing `/usr/bin/nc`.
 - Multilib: a fresh target installing `vimusl-multilib` contains
   `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
   `/etc/ld-musl-i386.path`.  A 32-bit musl `busybox` runs, a 32-bit musl
@@ -671,8 +693,8 @@ split into four pacman repositories:
   including GNOME, and the NVIDIA stack) and the installer cache bundle
   (1000 assets total);
 - `[vimusl-extra2]` in the `v1-extra2` prerelease: `vimusl-extra2.db`,
-  `vimusl-extra2.files`, `SHA256SUMS` and 18 LXDE/Ptyxis/Dell Thrower
-  packages (21 assets total);
+  `vimusl-extra2.files`, `SHA256SUMS` and 58 LXDE/Ptyxis/Dell
+  Thrower/virtualization/network packages (61 assets total);
 - `[vimusl-multilib]` in the `v1-multilib` prerelease: `vimusl-multilib.db`,
   `vimusl-multilib.files`, `SHA256SUMS` and 101 multilib packages (104 assets
   total).
