@@ -62,6 +62,9 @@ Arch-like names, meta package closures and configuration:
 | `vimusl-multilib`, `lib32-*` | 32-bit compatibility layer in `v1-multilib`: Alpine x86 libraries relocated to `/usr/lib32` with `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2` (gcompat), plus X11/Wayland/Mesa/ALSA/PulseAudio/SDL2 runtime |
 | `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux and VisnuxSmall ASCII logos (green tree, yellow trunk), presets, completions, man page and license |
 | `pfetch` | Native musl Rust build of pfetch-rs 3.1.1 with Visnux and HaliadeSys ASCII logos (Visnux is selected automatically on Visnux via os-release), ZETA package counting, bundled SQLite and MIT license, in `v1-extra2` |
+| `ghostty`, `nushell`, `yazi`, `gitui`, `delta`, `skim`, `atuin`, `mcfly`, `just`, `direnv`, `watchexec`, `entr` | Terminal, shell, file-manager and developer CLI tools added in `v1-extra2` |
+| `dust`, `duf`, `chafa`, `viu`, `timg`, `cava`, `ouch`, `hexyl`, `hyperfine`, `gum`, `glow`, `jless`, `fx`, `vhs` | Modern disk, image, audio, compression, benchmarking, formatting and terminal-recording utilities added in `v1-extra2` |
+| `mako`, `greetd`, `ly`, `bspwm`, `mpvpaper` | Wayland notification daemon, login managers, tiling window manager and video wallpaper setter added in `v1-extra2` |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
 Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
@@ -87,13 +90,14 @@ Additional notes:
   - `v1-extra2` is the overflow optional release for new packages that no
     longer fit in `v1-extra`: complete LXDE (including its missing upstream
     components), Ptyxis, `vte3-gtk4`, `dell-thrower`, `qemu-desktop`,
-    `virt-viewer`, `dnsmasq`/`dnsmasq-openrc`, `openbsd-netcat` and `pfetch`
-    (59 packages + database/files + `SHA256SUMS` = 62 assets).
+    `virt-viewer`, `dnsmasq`/`dnsmasq-openrc`, `openbsd-netcat`, `pfetch`
+    and 37 terminal/CLI/desktop packages including their support libraries
+    (96 packages + database/files + `SHA256SUMS` = 99 assets).
   - `v1-multilib` contains the 32-bit compatibility layer: `vimusl-multilib`
     plus 100 `lib32-*` packages (101 packages + database/files + `SHA256SUMS`
     = 104 assets).
 
-  Altogether there are 2153 packages.  All four repositories are configured
+  Altogether there are 2190 packages.  All four repositories are configured
   in `config/pacman.conf`, in the installed `/etc/pacman.conf`/mirrorlists
   shipped by `vimusl-release`, and by the Visnux installer.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
@@ -158,6 +162,16 @@ Additional notes:
   Visnux and HaliadeSys ASCII logos (Visnux is selected automatically on
   Visnux via `/etc/os-release`), ZETA package manager counting, bundled
   SQLite, MIT license and runtime dependencies only on `libgcc` and `musl`.
+- Terminal, shell, CLI and desktop additions are published in `v1-extra2`:
+  `ghostty`, `nushell`, `yazi`, `gitui`, `delta`, `skim`, `atuin`, `mcfly`,
+  `just`, `direnv`, `watchexec`, `entr`, `dust`, `duf`, `chafa`, `viu`,
+  `timg`, `cava`, `ouch`, `hexyl`, `hyperfine`, `gum`, `glow`, `jless`, `fx`,
+  `vhs`, `mako`, `greetd`, `ly`, `bspwm` and `mpvpaper`.  Their supporting
+  packages `ttyd`, `chafa-libs`, `iniparser`, `libwebsockets`,
+  `libwebsockets-evlib_uv` and `lua5.5-libs` are included in the same
+  repository.  Install them with normal pacman commands, for example
+  `sudo pacman -S ghostty nushell yazi`, `sudo pacman -S dust duf chafa` or
+  `sudo pacman -S mako greetd ly bspwm mpvpaper`.
 - 32-bit multilib support is published in `v1-multilib` as `[vimusl-multilib]`.
   `sudo pacman -S vimusl-multilib` installs `lib32-musl`, `lib32-gcompat`,
   `lib32-libstdc++`, X11/Wayland/Mesa/ALSA/PulseAudio/SDL2/Vulkan-loader and
@@ -474,7 +488,8 @@ generates all pacman databases.  Outputs:
   1064 base/desktop/glibc-compat packages; 1000 assets)
 - `repo/release-extra2/` — `v1-extra2` staging with LXDE, Ptyxis,
   `vte3-gtk4`, `dell-thrower`, `pfetch`, `qemu-desktop`, `virt-viewer`,
-  `dnsmasq` and `openbsd-netcat` (59 packages + database/files/SHA = 62 assets)
+  `dnsmasq`, `openbsd-netcat` and the 37 extra terminal/CLI/desktop packages
+  (96 packages + database/files/SHA = 99 assets)
 - `repo/release-multilib/` — `v1-multilib` staging with 100 `lib32-*` packages
   plus `vimusl-multilib` (101 packages + database/files/SHA = 104 assets)
 - `build/closure.json`, `build/multilib.json` — resolved package closures and
@@ -561,12 +576,13 @@ without downloading.
 
 ## Verification
 
-The current build (2153 packages) has been tested with:
+The current build (2190 packages) has been tested with:
 
 - Edge refresh: the primary/extra dependency closure resolves 1906 Alpine
   packages, 67 custom packages and 39 external packages; `v1-extra2` carries
-  17 LXDE/Ptyxis packages plus `dell-thrower`, `pfetch` and 40
-  virtualization/network packages (38 Alpine + 2 custom); `v1-multilib`
+  17 LXDE/Ptyxis packages plus `dell-thrower`, `pfetch`, 40
+  virtualization/network packages (38 Alpine + 2 custom) and 37 terminal,
+  CLI and desktop packages with their support libraries; `v1-multilib`
   carries 101 packages (100 `lib32-*` packages and the `vimusl-multilib`
   meta).  A fresh Xfce +
   OpenRC install
@@ -623,6 +639,18 @@ The current build (2153 packages) has been tested with:
   `pfetch --version` reports `pfetch-rs 3.1.1`, the Visnux and HaliadeSys
   logos render correctly, and `readelf` shows only `libgcc_s.so.1` and
   `libc.musl-x86_64.so.1` as shared dependencies.
+- Terminal/CLI/desktop additions: all 37 new `v1-extra2` packages (the 31
+  requested roots plus `chafa-libs`, `iniparser`, `libwebsockets`,
+  `libwebsockets-evlib_uv`, `lua5.5-libs` and `ttyd`) have a complete
+  dependency closure against the existing repositories, and their ELF
+  `NEEDED` libraries and file lists have no missing or colliding paths.
+  Smoke-tested inside the Alpine musl runtime: `nu 0.104.1`, `yazi 26.9.1`,
+  `sk 0.20.5`, `atuin 18.23.0`, `mcfly 0.9.4`, `just 1.59.0`, `direnv 2.38.2`,
+  `watchexec 2.8.0`, `dust 1.2.7`, `duf 0.9.1`, `ouch 0.6.1`, `hexyl 0.17.0`,
+  `hyperfine 2.0.0`, `gum 0.16.2`, `glow 3.0.0`, `jless 0.9.0`, `fx 40.0.2`,
+  `vhs 0.11.0` and `ttyd 1.7.7`; package metadata also renders `greetd` and
+  the remaining X11/Wayland/GUI binaries with their declared repository
+  dependencies.
 - Multilib: a fresh target installing `vimusl-multilib` contains
   `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
   `/etc/ld-musl-i386.path`.  A 32-bit musl `busybox` runs, a 32-bit musl
@@ -708,8 +736,9 @@ split into four pacman repositories:
   including GNOME, and the NVIDIA stack) and the installer cache bundle
   (1000 assets total);
 - `[vimusl-extra2]` in the `v1-extra2` prerelease: `vimusl-extra2.db`,
-  `vimusl-extra2.files`, `SHA256SUMS` and 59 LXDE/Ptyxis/Dell
-  Thrower/pfetch/virtualization/network packages (62 assets total);
+  `vimusl-extra2.files`, `SHA256SUMS` and 96 LXDE/Ptyxis/Dell
+  Thrower/pfetch/virtualization/network/terminal/CLI/desktop packages
+  (99 assets total);
 - `[vimusl-multilib]` in the `v1-multilib` prerelease: `vimusl-multilib.db`,
   `vimusl-multilib.files`, `SHA256SUMS` and 101 multilib packages (104 assets
   total).

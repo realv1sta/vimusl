@@ -1039,9 +1039,9 @@ roots = [
 ]
 
 [extra_packages2]
-# LXDE, its missing upstream components, Ptyxis and pfetch live in the
-# v1-extra2 overflow release because v1 and v1-extra are at the 1000-asset
-# limit.
+# LXDE, its missing upstream components, Ptyxis, pfetch and the extra terminal,
+# CLI and desktop applications live in the v1-extra2 overflow release because
+# v1 and v1-extra are at the 1000-asset limit.
 custom = [
     "dell-thrower",
     "openbsd-netcat",
@@ -1068,6 +1068,37 @@ roots = [
     "virt-viewer",
     "dnsmasq",
     "dnsmasq-openrc",
+    "ghostty",
+    "nushell",
+    "yazi",
+    "gitui",
+    "delta",
+    "skim",
+    "atuin",
+    "mcfly",
+    "just",
+    "direnv",
+    "watchexec",
+    "entr",
+    "dust",
+    "duf",
+    "chafa",
+    "viu",
+    "timg",
+    "cava",
+    "ouch",
+    "hexyl",
+    "hyperfine",
+    "gum",
+    "glow",
+    "jless",
+    "fx",
+    "vhs",
+    "mako",
+    "greetd",
+    "ly",
+    "bspwm",
+    "mpvpaper",
 ]
 
 [multilib]
