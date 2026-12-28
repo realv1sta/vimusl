@@ -60,7 +60,7 @@ Arch-like names, meta package closures and configuration:
 | `dell-thrower` | Native musl Qt6 rebuild of the Dell Thrower clicker game, with original WAV sounds, icon and desktop entry, in `v1-extra2` |
 | `qemu-desktop`, `virt-viewer`, `dnsmasq`, `openbsd-netcat` | Virtualization and networking additions in `v1-extra2`: QEMU x86_64 desktop meta (system emulator, GUI/audio/display/block modules and `qemu-bridge-helper`), SPICE/VNC viewer, DNS/DHCP server with OpenRC service, and the Arch-compatible OpenBSD netcat package name (via `netcat-openbsd`) |
 | `vimusl-multilib`, `lib32-*` | 32-bit compatibility layer in `v1-multilib`: Alpine x86 libraries relocated to `/usr/lib32` with `/lib/ld-musl-i386.so.1` and `/lib/ld-linux.so.2` (gcompat), plus X11/Wayland/Mesa/ALSA/PulseAudio/SDL2 runtime |
-| `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux ASCII logo (green tree, yellow trunk), presets, completions, man page and license |
+| `fastfetch` | Custom musl build from ELOV's `realv1sta/fastfetch` fork, with the built-in Visnux and VisnuxSmall ASCII logos (green tree, yellow trunk), presets, completions, man page and license |
 
 The resulting system uses an Alpine musl userland (BusyBox, Alpine `musl`,
 Alpine `mkinitfs`) managed by Alpine's musl-linked `pacman`, with OpenRC,
@@ -630,8 +630,8 @@ The current build (2152 packages) has been tested with:
   optional dictionary packages are installed.
 - Clean local musl desktop installations with the restored optional packages:
   - Xfce + Arch kernel + dinit (630 packages), including Noto/emoji/Hack fonts,
-    AT-SPI, locale utility and ELOV-fork fastfetch with the built-in Visnux
-    ASCII logo;
+    AT-SPI, locale utility and ELOV-fork fastfetch with the built-in Visnux and
+    VisnuxSmall ASCII logos;
   - KDE Plasma 6 + Arch kernel + OpenRC (964 packages), including breeze
     cursors/wallpapers/default icon theme, restored multimedia/portal plugins,
     and a QEMU/KVM boot with SDDM, elogind/`org.freedesktop.login1`, polkitd and
