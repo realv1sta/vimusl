@@ -89,17 +89,11 @@ h1 {
 
 .search { margin-bottom: 16px; }
 
-.search-row {
-  display: flex;
-  gap: 8px;
-}
-
 .search-field {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1;
-  min-width: 0;
+  width: 100%;
 }
 
 .search-icon {
@@ -109,8 +103,7 @@ h1 {
   pointer-events: none;
 }
 
-#q,
-#repo {
+#q {
   height: 44px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
@@ -129,8 +122,7 @@ h1 {
 
 #q::placeholder { color: var(--faint); }
 
-#q:focus,
-#repo:focus {
+#q:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -147,26 +139,38 @@ h1 {
 
 .search-field:focus-within .search-key { opacity: 0; }
 
-.select-wrap {
+.repo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 14px;
+}
+
+.repo-tab {
   position: relative;
-  flex: 0 0 auto;
-}
-
-#repo {
   appearance: none;
-  padding: 0 34px 0 12px;
+  border: 0;
+  padding: 0 0 8px;
+  background: none;
   color: var(--muted);
-  font-size: 13px;
+  font: 500 12.5px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b958e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 11px center;
-  background-size: 13px;
+  transition: color 0.15s ease;
 }
 
-#repo option {
-  background: var(--surface);
-  color: var(--text);
+.repo-tab:hover { color: var(--text); }
+.repo-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.repo-tab.active { color: var(--text); }
+
+.repo-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .hint {
@@ -332,8 +336,6 @@ kbd {
 
 @media (max-width: 560px) {
   main { width: calc(100% - 28px); padding: 32px 0 46px; }
-  .search-row { flex-direction: column; }
-  .select-wrap, #repo { width: 100%; }
   .pkg .badge { margin-left: 0; }
   footer { align-items: flex-start; flex-direction: column; }
 }
