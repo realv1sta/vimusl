@@ -202,9 +202,9 @@
       packageNames = new Set(packages.map((p) => p._name));
       counts = data.counts || { total: packages.length, core: 0, extra: 0, extra2: 0, multilib: 0 };
       generated = data.generated || '';
-      subEl.textContent = `${counts.total.toLocaleString()} packages in the vimusl musl repository` +
+      subEl.textContent = `${counts.total.toLocaleString()} packages` +
         (generated ? ` · updated ${generated}` : '');
-      document.title = `vimusl package search (${counts.total.toLocaleString()} packages)`;
+      document.title = `vimusl packages (${counts.total.toLocaleString()})`;
       search();
     })
     .catch((err) => {

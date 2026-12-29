@@ -3,36 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>vimusl package search</title>
-  <meta name="description" content="Search all packages in the vimusl musl pacman repository.">
+  <title>vimusl packages</title>
+  <meta name="description" content="Search packages in the vimusl musl pacman repository.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <header>
-      <h1>vimusl <span>package search</span></h1>
-      <p class="sub" id="sub">Loading packages…</p>
+    <header class="site-header">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <h1>vimusl</h1>
+        <span class="tagline">musl pacman repository</span>
+      </div>
+      <p class="meta" id="sub">Loading packages…</p>
     </header>
 
-    <div class="searchbar">
-      <input id="q" type="search" placeholder="Search one or more packages…  (space/comma separated, press /)" autocomplete="off" spellcheck="false" aria-label="Search packages" autofocus>
-      <select id="repo" aria-label="Repository">
-        <option value="all">All repos</option>
-        <option value="vimusl">vimusl (core)</option>
-        <option value="v1-extra">v1-extra</option>
-        <option value="v1-extra2">v1-extra2</option>
-        <option value="v1-multilib">v1-multilib (32-bit)</option>
-      </select>
-    </div>
+    <section class="search" aria-label="Search packages">
+      <div class="search-row">
+        <input id="q" type="search" placeholder="Search packages…" autocomplete="off" spellcheck="false" aria-label="Search packages" autofocus>
+        <select id="repo" aria-label="Repository">
+          <option value="all">All repos</option>
+          <option value="vimusl">core</option>
+          <option value="v1-extra">extra</option>
+          <option value="v1-extra2">extra2</option>
+          <option value="v1-multilib">multilib</option>
+        </select>
+      </div>
+      <p class="hint">Separate multiple package names with spaces or commas · <kbd>/</kbd> to search</p>
+    </section>
 
-    <div class="status" id="status"></div>
+    <div class="status" id="status" aria-live="polite"></div>
     <ul class="packages" id="list"></ul>
-    <p class="empty" id="empty" hidden>No packages match your search.</p>
+    <p class="empty" id="empty" hidden>No packages found.</p>
 
     <footer>
-      <p>Click a package to copy its install command.</p>
-      <p>Install with <code>sudo pacman -S &lt;package&gt;</code> · update with <code>sudo pacman -Syu</code></p>
-      <p class="muted">Repositories: <a href="https://github.com/realv1sta/vimusl/releases/latest">vimusl</a> · <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-extra">v1-extra</a> · <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-extra2">v1-extra2</a> · <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-multilib">v1-multilib</a></p>
+      <div class="footer-copy">
+        <p>Click a package to copy its install command.</p>
+        <p><code>sudo pacman -S &lt;package&gt;</code> <span class="sep">·</span> <code>sudo pacman -Syu</code></p>
+      </div>
+      <nav class="footer-links" aria-label="Repository releases">
+        <a href="https://github.com/realv1sta/vimusl/releases/latest">vimusl</a>
+        <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-extra">v1-extra</a>
+        <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-extra2">v1-extra2</a>
+        <a href="https://github.com/realv1sta/vimusl/releases/tag/v1-multilib">v1-multilib</a>
+      </nav>
     </footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
