@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-kde",
-  "version": "1-4",
+  "version": "1-5",
   "desc": "KDE Plasma desktop package set for vimusl (meta package over plasma, konsole, dolphin)",
   "url": "https://github.com/realv1sta/visnux",
   "license": [
@@ -22,7 +22,6 @@
     "vimusl-desktop-kde-apps"
   ],
   "symlinks": {
-    "etc/dinit.d/desktop.d/elogind": "../elogind",
     "etc/dinit.d/desktop.d/sddm": "../sddm"
   }
 }

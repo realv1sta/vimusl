@@ -87,8 +87,8 @@ Additional notes:
     collection and dependencies, Wi-Fi/regulatory firmware split packages,
     gaming packages, window managers, Cinnamon/GNOME/MATE/LXQt desktop
     environments, the experimental NVIDIA driver stack and its private
-    dependencies (996 packages + database/files + installer cache bundle +
-    `SHA256SUMS` = 1000 assets).
+    dependencies (995 packages + database/files + installer cache bundle +
+    `SHA256SUMS` = 999 assets).
   - `v1-extra2` is the overflow optional release for new packages that no
     longer fit in `v1-extra`: complete LXDE (including its missing upstream
     components), Ptyxis, `vte3-gtk4`, `dell-thrower`, `qemu-desktop`,
@@ -100,7 +100,7 @@ Additional notes:
     plus 100 `lib32-*` packages (101 packages + database/files + `SHA256SUMS`
     = 104 assets).
 
-  Altogether there are 2374 packages.  All four repositories are configured
+  Altogether there are 2373 packages.  All four repositories are configured
   in `config/pacman.conf`, in the installed `/etc/pacman.conf`/mirrorlists
   shipped by `vimusl-release`, and by the Visnux installer.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
@@ -510,9 +510,9 @@ generates all pacman databases.  Outputs:
 - `repo/release/` — primary `v1` release staging containing `vimusl.db`,
   `vimusl.files`, `SHA256SUMS` and 997 core packages (1000 assets)
 - `repo/release-extra/` — optional `v1-extra` staging containing
-  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 996 extra
+  `vimusl-extra.db`, `vimusl-extra.files`, `SHA256SUMS`, the 995 extra
   packages and `vimusl-packages.tar` (a single-request cache bundle of the
-  1064 base/desktop/glibc-compat packages; 1000 assets)
+  1064 base/desktop/glibc-compat packages; 999 assets)
 - `repo/release-extra2/` — `v1-extra2` staging with LXDE, Ptyxis,
   `vte3-gtk4`, `dell-thrower`, `pfetch`, `qemu-desktop`, `virt-viewer`,
   `dnsmasq`, `openbsd-netcat`, the 37 extra terminal/CLI/desktop packages,
@@ -604,7 +604,7 @@ without downloading.
 
 ## Verification
 
-The current build (2374 packages) has been tested with:
+The current build (2373 packages) has been tested with:
 
 - Edge refresh: the primary/extra dependency closure resolves 1906 Alpine
   packages, 76 custom packages and 39 external packages; `v1-extra2` carries
@@ -688,18 +688,20 @@ The current build (2374 packages) has been tested with:
   package-level dependencies instead of unprovided sonames, and `cronie` 1.8.0
   excludes its redundant `crontab`/`crond` files so it does not conflict with
   busybox applet links.
-- Repository-wide audit and fresh-install test pass (2374 packages across all
+- Repository-wide audit and fresh-install test pass (2373 packages across all
   four releases): every release archive matches its SHA-256 digest and package
   metadata/DB entry, all dependency closures resolve, all 76 meta packages
   install cleanly with `pacstrap` from a local repository, and all DE/WM meta
   closures contain their expected desktop components.  The audit found and
-  fixed two runtime gaps: `rofi-x11-wayland` is now included by the shared
-  desktop tools meta so `vimusl-wm-classic` actually provides `/usr/bin/rofi`,
-  and `lxpanel` now depends on `wireless-tools` so its network-status plugin
-  can load `libiw.so.30`.  The only remaining cross-package file overlaps are
-  intentional mutually exclusive alternatives (`opencl`/`opencl-icd-loader`
-  loaders and the shared `elogind` dinit symlink in KDE/Xfce), and one
-  placeholder `.dummy` file in `udev-init-scripts` is omitted from `.files`.
+  fixed these issues: `rofi-x11-wayland` is now included by the shared desktop
+  tools meta so `vimusl-wm-classic` actually provides `/usr/bin/rofi`;
+  `lxpanel` now depends on `wireless-tools` so its network-status plugin loads
+  `libiw.so.30`; busybox provides `/usr/bin/sh` and `/bin/env` compatibility
+  links for packaged helper scripts; `udev-init-scripts` no longer carries an
+  untracked `.dummy` placeholder; the duplicate `opencl-icd-loader` package was
+  removed in favour of the primary `opencl` provider (with conflict/replaces
+  migration); and KDE/Xfce now create the shared `elogind` dinit symlink from
+  their install scripts instead of both owning the same path.
 - Multilib: a fresh target installing `vimusl-multilib` contains
   `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
   `/etc/ld-musl-i386.path`.  A 32-bit musl `busybox` runs, a 32-bit musl
@@ -785,11 +787,11 @@ split into four pacman repositories:
 - `[vimusl]` in the main `v1` release (latest): `vimusl.db`, `vimusl.files`,
   `SHA256SUMS` and 997 core packages (1000 assets total);
 - `[vimusl-extra]` in the `v1-extra` prerelease: `vimusl-extra.db`,
-  `vimusl-extra.files`, `SHA256SUMS`, 996 optional/application/glibc-compat
+  `vimusl-extra.files`, `SHA256SUMS`, 995 optional/application/glibc-compat
   packages (including the Wi-Fi/regulatory firmware split packages required by
   `linux-firmware`, gaming, window managers, extra desktop environments
   including GNOME, and the NVIDIA stack) and the installer cache bundle
-  (1000 assets total);
+  (999 assets total);
 - `[vimusl-extra2]` in the `v1-extra2` prerelease: `vimusl-extra2.db`,
   `vimusl-extra2.files`, `SHA256SUMS` and 280
   LXDE/Ptyxis/desktop/application/meta packages (283 assets total);

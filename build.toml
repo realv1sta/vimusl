@@ -42,6 +42,11 @@ pinned_packages = [
 "linux-firmware-any" = "linux-firmware"
 
 [alpine_aliases]
+# vimusl already ships the current Khronos OpenCL ICD loader as the primary
+# "opencl" package (which provides opencl-icd-loader).  Keep nvidia*-opencl's
+# opencl-icd-loader dependency satisfied by that single provider instead of
+# shipping a second, file-conflicting ocl-icd package in v1-extra.
+"opencl-icd-loader" = "opencl"
 
 [provider_preferences]
 # Keep the existing polkit package names (so upgrades from installed systems
@@ -118,6 +123,8 @@ add_depends = ["bash", "alpine-baselayout-data", "ssl_client"]
 
 [overrides.busybox.add_symlinks]
 "bin/sh" = "/bin/busybox"
+"usr/bin/sh" = "/bin/busybox"
+"bin/env" = "/bin/busybox"
 "bin/ash" = "/bin/busybox"
 "bin/hostname" = "/bin/busybox"
 "bin/dumpkmap" = "/bin/busybox"
@@ -188,6 +195,18 @@ add_depends = ["bash", "alpine-baselayout-data", "ssl_client"]
 # OpenRC crond service), so keep cronie's package dependency name without
 # conflicting with those busybox applet links.
 exclude_paths = ["usr/bin/crontab", "usr/sbin/crond"]
+
+[overrides.udev-init-scripts]
+# Empty Alpine placeholder package contains a top-level .dummy file that pacman
+# intentionally omits from its files database; exclude it so archive payload
+# and database file lists stay identical.
+exclude_paths = [".dummy"]
+
+[overrides.opencl]
+# Make the primary Khronos ICD loader replace any legacy ocl-icd copy so
+# upgrading systems cannot end up with both providers' libOpenCL files.
+add_conflicts = ["opencl-icd-loader"]
+add_replaces = ["opencl-icd-loader"]
 
 [overrides.dbus-daemon-launch-helper]
 # Make sure the messagebus account exists before the generated ownership
@@ -705,7 +724,6 @@ packages = [
     "nvidia620-libs",
     "nvidia620-opencl",
     "obs-studio",
-    "opencl-icd-loader",
     "openconnect-openrc",
     "partx",
     "perl-error",
@@ -756,7 +774,6 @@ no_cache_bundle = [
     "nvidia620-libs",
     "nvidia620-opencl",
     "obs-studio",
-    "opencl-icd-loader",
     "py3-re2",
     "yt-dlp-core",
 ]
