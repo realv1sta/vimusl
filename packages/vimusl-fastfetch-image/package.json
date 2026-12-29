@@ -1,0 +1,14 @@
+{
+  "name": "vimusl-fastfetch-image",
+  "version": "1-1",
+  "desc": "Runtime image-logo support for vimusl fastfetch (ImageMagick 7 with PNG coders and Chafa)",
+  "url": "https://github.com/realv1sta/vimusl",
+  "license": [
+    "MIT"
+  ],
+  "arch": "any",
+  "depends": [
+    "imagemagick",
+    "chafa-libs"
+  ]
+}

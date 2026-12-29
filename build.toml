@@ -1101,6 +1101,7 @@ custom = [
     "vimusl-desktop-mate-apps",
     "vimusl-desktop-lxqt-apps",
     "vimusl-desktop-lxde-apps",
+    "vimusl-fastfetch-image",
 ]
 roots = [
     "lxappearance",
