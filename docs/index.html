@@ -20,19 +20,30 @@
 
     <section class="search" aria-label="Search packages">
       <div class="search-row">
-        <input id="q" type="search" placeholder="Search packages…" autocomplete="off" spellcheck="false" aria-label="Search packages" autofocus>
-        <select id="repo" aria-label="Repository">
-          <option value="all">All repos</option>
-          <option value="vimusl">core</option>
-          <option value="v1-extra">extra</option>
-          <option value="v1-extra2">extra2</option>
-          <option value="v1-multilib">multilib</option>
-        </select>
+        <div class="search-field">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="q" type="search" placeholder="Search packages" autocomplete="off" spellcheck="false" aria-label="Search packages" autofocus>
+          <kbd class="search-key">/</kbd>
+        </div>
+        <div class="select-wrap">
+          <select id="repo" aria-label="Repository">
+            <option value="all">All repos</option>
+            <option value="vimusl">core</option>
+            <option value="v1-extra">extra</option>
+            <option value="v1-extra2">extra2</option>
+            <option value="v1-multilib">multilib</option>
+          </select>
+        </div>
       </div>
-      <p class="hint">Separate multiple package names with spaces or commas · <kbd>/</kbd> to search</p>
+      <p class="hint">Separate package names with spaces or commas.</p>
     </section>
 
-    <div class="status" id="status" aria-live="polite"></div>
+    <div class="results-bar">
+      <div class="status" id="status" aria-live="polite"></div>
+    </div>
     <ul class="packages" id="list"></ul>
     <p class="empty" id="empty" hidden>No packages found.</p>
 
