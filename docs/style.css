@@ -59,12 +59,10 @@ main {
   gap: 6px 10px;
 }
 
-.mark {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
   flex: 0 0 auto;
 }
 
@@ -82,7 +80,7 @@ h1 {
 }
 
 .meta {
-  margin: 5px 0 0 23px;
+  margin: 5px 0 0 44px;
   color: var(--muted);
   font-size: 12px;
 }

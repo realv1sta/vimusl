@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/vimusl_logo.png" alt="vimusl logo" width="140">
+</p>
+
 # vimusl
 
 `vimusl` is a pacman repository for a musl-based Linux system.  It is designed
