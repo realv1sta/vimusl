@@ -1115,6 +1115,8 @@ roots = [
     "ly",
     "bspwm",
     "mpvpaper",
+    "rofi-x11-wayland",
+    "wireless-tools",
     "atril",
     "decibels",
     "dolphin-plugins",

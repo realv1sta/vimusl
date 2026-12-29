@@ -1,6 +1,6 @@
 {
   "name": "vimusl-desktop-tools",
-  "version": "1-1",
+  "version": "1-2",
   "desc": "Complete terminal, CLI and desktop tool set shared by all vimusl desktop meta packages",
   "url": "https://github.com/realv1sta/vimusl",
   "license": [
@@ -39,6 +39,7 @@
     "greetd",
     "ly",
     "bspwm",
-    "mpvpaper"
+    "mpvpaper",
+    "rofi-x11-wayland"
   ]
 }
