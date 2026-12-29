@@ -38,7 +38,7 @@ Arch-like names, meta package closures and configuration:
 | `base-devel` | Build toolchain meta package over Alpine `build-base` |
 | `linux` | Meta package installing the Alpine LTS kernel (`linux-lts`), headers, modules, initramfs tooling and firmware |
 | `linux-arch`, `linux-arch-headers` | Arch Linux 7.3.11 kernel and module headers, repackaged for musl (`/boot/vmlinuz-arch`, `/boot/initramfs-arch`) |
-| `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-8), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
+| `vsx-kernel`, `vsx-kernel-headers` | VSX 7.3.8 kernel and module headers (package release 7.3.8-9), repackaged for musl (`/boot/vmlinuz-vsx`, `/boot/initramfs-vsx`) |
 | `linux-firmware` | Curated meta package for GPU, Wi-Fi/Bluetooth, audio and regulatory firmware (Intel, Broadcom, Realtek, MediaTek, Qualcomm ath10k/11k/12k, Marvell, TI and others, plus `wireless-regdb` and `sof-firmware`) |
 | `vimusl-release` | `/etc/pacman.conf`, mirrorlist, Visnux Linux `/usr/lib/os-release` identity, motd, default OpenRC runlevel links, Bash default shell setup, kitty `confirm_os_window_close 0`, the regular `[user@host cwd]$` prompt, GRUB `Visnux Linux` menu branding and D-Bus launch-helper permission repair |
 | `vimusl-init` | `/sbin/init`, `reboot`, `poweroff`, `halt` and `shutdown` dispatcher selected by `/etc/vimusl-init` (with `shutdown -r/-h/-P now` support for all inits) |
@@ -740,6 +740,12 @@ The current build (2371 packages) has been tested with:
   includes `CONFIG_DRM_BOCHS=y`, 607 modules, and the LightDM/Xorg greeter now
   starts under QEMU's bochs VGA; the ELOV headers package was stripped of
   glibc host tools and given the Alpine musl kernel tools.
+- VSX 7.3.8-9 (ELOV commit `7f23d5c`) was repackaged for vimusl: the kernel
+  and headers keep the 7.3.8-vsx module tree, generated `modules.dep`,
+  `/boot/vmlinuz-vsx`, kernel-suffix/pkgbase metadata, the ELOV preset excluded
+  and musl-built kernel tools installed in the headers tree.  The updated
+  kernel and headers packages and the installer cache bundle were published to
+  `v1` and `v1-extra`.
 - `vimusl-init` 1-3 was boot-tested in QEMU on OpenRC: `shutdown -r now` and
   `shutdown -h now` restart/power off cleanly.  With the repaired D-Bus launch
   helper and elogind-linked polkit, `pkcheck` authorizes

@@ -365,10 +365,10 @@ musl_tools = [
 ]
 
 [external.vsx-kernel]
-source = "https://raw.githubusercontent.com/realv1sta/ELOV/main/vsx-kernel-7.3.8-8-x86_64.pkg.tar.zst"
-sha256 = "13416e90d36a8f2b220e794f88915ef2839639bddce0ee4d8b94356298178e5d"
-filename = "vsx-kernel-7.3.8-8-x86_64.pkg.tar.zst"
-version = "7.3.8-8"
+source = "https://raw.githubusercontent.com/realv1sta/ELOV/main/vsx-kernel-7.3.8-9-x86_64.pkg.tar.zst"
+sha256 = "22acd0a1ce6597c4246eff9b6531b4678911ea1f4deffa0be1b68c538bde0506"
+filename = "vsx-kernel-7.3.8-9-x86_64.pkg.tar.zst"
+version = "7.3.8-9"
 desc = "VSX Linux kernel, optimized for a small but complete desktop and rescue system (repackaged for vimusl/musl)"
 url = "https://github.com/homu-sys/vsx-kernel"
 license = ["GPL-2.0-only"]
@@ -393,10 +393,10 @@ fi
 """
 
 [external.vsx-kernel-headers]
-source = "https://raw.githubusercontent.com/realv1sta/ELOV/main/vsx-kernel-headers-7.3.8-8-x86_64.pkg.tar.zst"
-sha256 = "4d8cdfb64937490c86087f5e98e474823f0179b12a18503d3b9111e01435381a"
-filename = "vsx-kernel-headers-7.3.8-8-x86_64.pkg.tar.zst"
-version = "7.3.8-8"
+source = "https://raw.githubusercontent.com/realv1sta/ELOV/main/vsx-kernel-headers-7.3.8-9-x86_64.pkg.tar.zst"
+sha256 = "88802b47e48a0f70ab1450687196cece46e4c997caee0575d93e58a295ce7e42"
+filename = "vsx-kernel-headers-7.3.8-9-x86_64.pkg.tar.zst"
+version = "7.3.8-9"
 desc = "Header files and scripts for building modules for vsx-kernel (repackaged for vimusl/musl)"
 url = "https://github.com/homu-sys/vsx-kernel"
 license = ["GPL-2.0-only"]
