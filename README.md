@@ -94,13 +94,13 @@ Additional notes:
     components), Ptyxis, `vte3-gtk4`, `dell-thrower`, `qemu-desktop`,
     `virt-viewer`, `dnsmasq`/`dnsmasq-openrc`, `openbsd-netcat`, `pfetch`,
     37 terminal/CLI/desktop packages including their support libraries, and
-    175 fresh-desktop application/support packages plus 9 app-set meta
-    packages (280 packages + database/files + `SHA256SUMS` = 283 assets).
+    190 fresh-desktop application/support packages plus 9 app-set meta
+    packages (295 packages + database/files + `SHA256SUMS` = 298 assets).
   - `v1-multilib` contains the 32-bit compatibility layer: `vimusl-multilib`
     plus 100 `lib32-*` packages (101 packages + database/files + `SHA256SUMS`
     = 104 assets).
 
-  Altogether there are 2373 packages.  All four repositories are configured
+  Altogether there are 2388 packages.  All four repositories are configured
   in `config/pacman.conf`, in the installed `/etc/pacman.conf`/mirrorlists
   shipped by `vimusl-release`, and by the Visnux installer.
 - The `v1-extra` application set is defined by `[extra_packages].roots` in
@@ -517,7 +517,7 @@ generates all pacman databases.  Outputs:
   `vte3-gtk4`, `dell-thrower`, `pfetch`, `qemu-desktop`, `virt-viewer`,
   `dnsmasq`, `openbsd-netcat`, the 37 extra terminal/CLI/desktop packages,
   and the fresh-desktop application sets and app-set meta packages
-  (280 packages + database/files/SHA = 283 assets)
+  (295 packages + database/files/SHA = 298 assets)
 - `repo/release-multilib/` — `v1-multilib` staging with 100 `lib32-*` packages
   plus `vimusl-multilib` (101 packages + database/files/SHA = 104 assets)
 - `build/closure.json`, `build/multilib.json` — resolved package closures and
@@ -604,7 +604,7 @@ without downloading.
 
 ## Verification
 
-The current build (2373 packages) has been tested with:
+The current build (2388 packages) has been tested with:
 
 - Edge refresh: the primary/extra dependency closure resolves 1906 Alpine
   packages, 76 custom packages and 39 external packages; `v1-extra2` carries
@@ -688,7 +688,7 @@ The current build (2373 packages) has been tested with:
   package-level dependencies instead of unprovided sonames, and `cronie` 1.8.0
   excludes its redundant `crontab`/`crond` files so it does not conflict with
   busybox applet links.
-- Repository-wide audit and fresh-install test pass (2373 packages across all
+- Repository-wide audit and fresh-install test pass (2388 packages across all
   four releases): every release archive matches its SHA-256 digest and package
   metadata/DB entry, all dependency closures resolve, all 76 meta packages
   install cleanly with `pacstrap` from a local repository, and all DE/WM meta
@@ -697,11 +697,17 @@ The current build (2373 packages) has been tested with:
   tools meta so `vimusl-wm-classic` actually provides `/usr/bin/rofi`;
   `lxpanel` now depends on `wireless-tools` so its network-status plugin loads
   `libiw.so.30`; busybox provides `/usr/bin/sh` and `/bin/env` compatibility
-  links for packaged helper scripts; `udev-init-scripts` no longer carries an
-  untracked `.dummy` placeholder; the duplicate `opencl-icd-loader` package was
-  removed in favour of the primary `opencl` provider (with conflict/replaces
-  migration); and KDE/Xfce now create the shared `elogind` dinit symlink from
-  their install scripts instead of both owning the same path.
+  links; `udev-init-scripts` no longer carries an untracked `.dummy`
+  placeholder; the duplicate `opencl-icd-loader` package was removed in favour
+  of the primary `opencl` provider; KDE/Xfce create the shared `elogind` dinit
+  symlink from their install scripts; the `yelp` help viewer and `orca` screen
+  reader are included in the fresh-desktop app sets (with `yelp` shared by all
+  desktops); `tk` and `texlive-luatex` are included with TeX Live extras; the
+  `wine64-preloader` symlink is repaired; and `tcsh` is included for Vim's
+  bundled helper.  All checked ELF binaries resolve their shared libraries and
+  loaders, all native executable scripts have available interpreters (the
+  Android-only openconnect helper is intentionally platform-specific), and
+  the shared installer cache bundle matches every packaged file.
 - Multilib: a fresh target installing `vimusl-multilib` contains
   `/lib/ld-musl-i386.so.1`, `/lib/ld-linux.so.2`, `/usr/lib32/compat.so` and
   `/etc/ld-musl-i386.path`.  A 32-bit musl `busybox` runs, a 32-bit musl
@@ -793,8 +799,8 @@ split into four pacman repositories:
   including GNOME, and the NVIDIA stack) and the installer cache bundle
   (999 assets total);
 - `[vimusl-extra2]` in the `v1-extra2` prerelease: `vimusl-extra2.db`,
-  `vimusl-extra2.files`, `SHA256SUMS` and 280
-  LXDE/Ptyxis/desktop/application/meta packages (283 assets total);
+  `vimusl-extra2.files`, `SHA256SUMS` and 295
+  LXDE/Ptyxis/desktop/application/meta packages (298 assets total);
 - `[vimusl-multilib]` in the `v1-multilib` prerelease: `vimusl-multilib.db`,
   `vimusl-multilib.files`, `SHA256SUMS` and 101 multilib packages (104 assets
   total).

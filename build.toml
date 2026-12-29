@@ -208,6 +208,17 @@ exclude_paths = [".dummy"]
 add_conflicts = ["opencl-icd-loader"]
 add_replaces = ["opencl-icd-loader"]
 
+[overrides.texlive]
+# texlive includes tlshell (wish) and texmf-dist scripts; ship Tk so wish is
+# available whenever TeX Live is installed.
+add_depends = ["tk"]
+
+[overrides.wine]
+# Alpine's wine package ships a dangling wine64-preloader symlink; point it at
+# the supplied musl-compatible preloader instead.
+exclude_paths = ["usr/bin/wine64-preloader"]
+add_symlinks = { "usr/bin/wine64-preloader" = "../lib/wine/x86_64-unix/wine-preloader" }
+
 [overrides.dbus-daemon-launch-helper]
 # Make sure the messagebus account exists before the generated ownership
 # block chowns the setuid launch helper to root:messagebus.
@@ -1134,6 +1145,10 @@ roots = [
     "mpvpaper",
     "rofi-x11-wayland",
     "wireless-tools",
+    "yelp",
+    "orca",
+    "tk",
+    "texlive-luatex",
     "atril",
     "decibels",
     "dolphin-plugins",
