@@ -1,7 +1,6 @@
 (() => {
   const qEl = document.getElementById('q');
-  const repoButtons = [...document.querySelectorAll('.repo-tab')];
-  let activeRepo = 'all';
+  const repoEl = document.getElementById('repo');
   const subEl = document.getElementById('sub');
   const statusEl = document.getElementById('status');
   const listEl = document.getElementById('list');
@@ -45,17 +44,6 @@
     document.body.removeChild(area);
   }
 
-  function setRepo(repo, runSearch = false) {
-    const valid = new Set(['all', 'vimusl', 'v1-extra', 'v1-extra2', 'v1-multilib']);
-    activeRepo = valid.has(repo) ? repo : 'all';
-    for (const btn of repoButtons) {
-      const on = btn.dataset.repo === activeRepo;
-      btn.classList.toggle('active', on);
-      btn.setAttribute('aria-pressed', String(on));
-    }
-    if (runSearch) search();
-  }
-
   function parseQuery(raw) {
     // Split multiple package queries on whitespace/commas/semicolons.  Quoted
     // phrases stay together so multi-word description searches still work.
@@ -94,7 +82,7 @@
   function search() {
     const parsed = parseQuery(qEl.value);
     const terms = parsed.terms;
-    const repoFilter = activeRepo;
+    const repoFilter = repoEl.value;
     // Multiple space/comma-separated package names act as an OR lookup (show
     // all requested packages).  If the tokens aren't package-name-like, keep
     // the original multi-word AND search so description searches still work.
@@ -184,9 +172,7 @@
   }
 
   qEl.addEventListener('input', search);
-  for (const btn of repoButtons) {
-    btn.addEventListener('click', () => setRepo(btn.dataset.repo, true));
-  }
+  repoEl.addEventListener('change', search);
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== qEl && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
@@ -200,7 +186,7 @@
 
   const params = new URLSearchParams(location.search);
   if (params.get('q')) qEl.value = params.get('q');
-  if (params.get('repo')) setRepo(params.get('repo'));
+  if (params.get('repo')) repoEl.value = params.get('repo');
 
   fetch('./packages.json', { cache: 'no-store' })
     .then((r) => {

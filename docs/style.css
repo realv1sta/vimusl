@@ -89,11 +89,18 @@ h1 {
 
 .search { margin-bottom: 16px; }
 
+.search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .search-field {
   position: relative;
   display: flex;
   align-items: center;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .search-icon {
@@ -103,11 +110,12 @@ h1 {
   pointer-events: none;
 }
 
-#q {
-  height: 44px;
+#q,
+#repo {
+  height: 46px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -122,7 +130,8 @@ h1 {
 
 #q::placeholder { color: var(--faint); }
 
-#q:focus {
+#q:focus,
+#repo:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -139,38 +148,31 @@ h1 {
 
 .search-field:focus-within .search-key { opacity: 0; }
 
-.repo-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  margin-top: 14px;
-}
-
-.repo-tab {
+.select-wrap {
   position: relative;
-  appearance: none;
-  border: 0;
-  padding: 0 0 8px;
-  background: none;
-  color: var(--muted);
-  font: 500 12.5px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  cursor: pointer;
-  transition: color 0.15s ease;
+  flex: 0 0 auto;
 }
 
-.repo-tab:hover { color: var(--text); }
-.repo-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
-.repo-tab.active { color: var(--text); }
+#repo {
+  appearance: none;
+  min-width: 150px;
+  padding: 0 42px 0 16px;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b958e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+  background-size: 14px;
+}
 
-.repo-tab.active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
+#repo:hover { border-color: var(--faint); }
+
+#repo option {
+  background: var(--surface);
+  color: var(--text);
 }
 
 .hint {
@@ -336,6 +338,8 @@ kbd {
 
 @media (max-width: 560px) {
   main { width: calc(100% - 28px); padding: 32px 0 46px; }
+  .search-row { flex-direction: column; }
+  .select-wrap, #repo { width: 100%; }
   .pkg .badge { margin-left: 0; }
   footer { align-items: flex-start; flex-direction: column; }
 }
