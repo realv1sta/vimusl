@@ -147,7 +147,8 @@ Additional notes:
   proper logind session and `XDG_RUNTIME_DIR`; LXDM is installed as part of
   the complete set (with OpenRC, dinit and runit service definitions) and can
   be enabled manually, but Alpine's LXDM build lacks PAM session support.
-  Ptyxis 50.1 is available as `sudo pacman -S ptyxis`.
+  Ptyxis 50.1 is available as `sudo pacman -S ptyxis`; the GNOME meta package
+  `vimusl-desktop-gnome` 1-3 now depends on Ptyxis instead of `gnome-terminal`.
 - `dell-thrower` 1.0 is a native musl Qt6 port of the Dell Thrower game
   published in `v1-extra2` (install with `sudo pacman -S dell-thrower`).  The
   original glibc x86_64 tar only shipped the binary and assets, so the Qt6
@@ -258,7 +259,8 @@ Additional notes:
   `sudo pacman -S vimusl-desktop-mate`, `sudo pacman -S vimusl-desktop-lxqt`
   or `sudo pacman -S vimusl-desktop-lxde`.  Some of these live in the
   `v1-extra2` overflow release; `sudo pacman -S ptyxis` installs the GTK4
-  terminal and `sudo pacman -S dell-thrower` installs the game.  Individual
+  terminal (also pulled in by `vimusl-desktop-gnome` 1-3 instead of
+  `gnome-terminal`) and `sudo pacman -S dell-thrower` installs the game.  Individual
   packages from each set can also be installed directly.
   All desktop metas depend on `vimusl-desktop-base`, `vimusl-gpu`, `dbus-x11`
   and `gnome-keyring`; Cinnamon/LXDE/MATE/LXQt also depend on
